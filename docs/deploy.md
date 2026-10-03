@@ -71,22 +71,34 @@ sitemap, `robots.txt` and canonical tags all derive from it.
 R9's success signal is the first affiliate click in the network's reporting,
 cross-checked against Search Console impressions.
 
-## 4. VPS migration (KD6/R10)
+## 4. VPS (KD6/R10) — verified 2026-10-03
 
-The plan assumes a VPS with Hermes access, provisioned by the operator.
+The development host is already a VPS, so the migration gate was executed as a
+clean-clone check rather than a move.
 
-```bash
-git clone git@github.com:D-dracula/astrfill.git
-cd astrfill
-nvm use            # reads .nvmrc → Node 22
-npm ci
-npm test && npm run build
+| Field | Value |
+|---|---|
+| Host | `vmi3566009`, Ubuntu 24.04.5 LTS |
+| Public IP | `5.189.166.148` |
+| Access | `root@` over SSH, key `~/.ssh/id_ed25519` |
+| Working copy | `/root/astrfill` |
+| Node | v26.7.0 runtime; `.nvmrc` pins `22` for builds (KTD1) |
+
+Verification performed (fresh clone to `/root/vps-clone-check` from the GitHub
+remote, so nothing from the working copy was reused):
+
+```
+git clone git@github.com:D-dracula/astrfill.git /root/vps-clone-check
+cd /root/vps-clone-check && npm ci && npm run build && npm test
+INSTALL=0   # npm ci
+BUILD=0     # astro build
+tests 13 / pass 13 / fail 0   # validate-data
+tests 13 / pass 13 / fail 0   # build assertions
 ```
 
-Record here once done:
+Record here when known:
 
-- VPS host and access path:
-- Who may push to `main`:
+- Domain pointing at the host:
 - Branch protection on `main`:
 - Who may trigger a deploy:
 

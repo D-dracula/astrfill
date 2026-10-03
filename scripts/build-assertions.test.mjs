@@ -280,7 +280,10 @@ test('every sitemap-listed URL returns a file in dist/', async () => {
   }
 });
 
-test('scaling spot-check: every locale hub route is emitted (R7)', () => {
+// The R7 scaling gate ("add a qualified row → new URL, no template edits") needs a
+// real build, so it lives in scripts/scaling-spot-check.test.mjs. What is checked
+// here is only that each serving locale gets its hub route.
+test('every locale hub route is emitted', () => {
   for (const locale of new Set(qualifiedRows.map((row) => row.locale))) {
     assert.ok(fileFor(`/${locale}/`), `missing hub route for locale ${locale}`);
   }

@@ -138,3 +138,14 @@ Record here when known:
 3. Author content for the qualified rows (Hermes, per R5).
 4. `npm test && npm run build`, then commit and push; Cloudflare deploys.
 5. Watch Search Console and the affiliate report for the first click (R9/AE3).
+
+## 6. R7 scaling gate
+
+`npm test` includes `scripts/scaling-spot-check.test.mjs`, which satisfies the
+Verification Contract row "adding a qualified row to `data/tools.json` produces a
+new URL without template edits". It copies the project into a temp directory,
+builds once as a baseline, appends a synthetic qualified row to the copied table,
+asserts that no template file changed, then rebuilds and asserts the new URL
+exists, is indexable, and leaves the pre-existing URLs intact. The working copy
+and its `dist/` are never touched. `npm run test:scaling` runs it alone; it takes
+roughly 30 seconds because it runs two real builds.

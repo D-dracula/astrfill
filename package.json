@@ -13,7 +13,8 @@
     "astro": "astro",
     "check": "astro check",
     "validate:data": "node scripts/validate-data.mjs",
-    "test": "node --test scripts/validate-data.test.mjs && node --test scripts/build-assertions.test.mjs",
+    "test": "node --test scripts/validate-data.test.mjs && node --test scripts/build-assertions.test.mjs && node --test scripts/scaling-spot-check.test.mjs",
+    "test:scaling": "node --test scripts/scaling-spot-check.test.mjs",
     "test:build": "node --test scripts/build-assertions.test.mjs"
   },
   "dependencies": {

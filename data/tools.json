@@ -714,16 +714,120 @@
     "description": "Notion-Alternativen im Vergleich: Preis, Offline-Funktionen und Team-Features.",
     "demand_monthly": 2100,
     "demand_source": "Google Keyword Planner, free tier, worldwide, de, fetched 2026-10-03",
-    "affiliate_program": null,
-    "affiliate_program_source": "No verified program accepting de-language publishers was found when reading official affiliate pages on 2026-10-03; the shortlist programs do not publish per-language acceptance criteria and no German-market program with an open application was confirmed. Language deferred per R2.",
+    "affiliate_program": "Awin (AWIN AG) — German-language publisher programme, publisher signup open, no traffic floor published",
+    "affiliate_program_source": "Verified 2026-10-04 by reading Awin's own German publisher surfaces in a browser. https://www.awin.com/de/publisher states verbatim: \"Brauche ich eine große Reichweite, um loszulegen? Nein. Eine Mindestanzahl an FollowerInnen ist nicht erforderlich.\" https://www.awin.com/de/publisher-terms states that AWIN AG Publisher-AGB govern publishers whose tax residence is in the EU, and https://www.awin.com/de/faqs plus the German publisher pages are served on the awin.com/de locale, i.e. the platform is operated for German-language publishers. Sign-up is open without gate at https://ui.awin.com/publisher-signup/de/awin/step1. German-market advertiser programmes with open applications were read in the Awin DE advertiser directory: StudySmarter DE (id 130235, fixed commission per new premium subscription, 30-day cookie, 45-day validation, monthly billing), gurado DE (id 112830, coupon/ticket SaaS, 30-day cookie, and the programme text explicitly invites comparison articles), comspot DE (id 16001, 1-5% commission, 60-day cookie). Enrollment itself is still not submitted: it needs operator account and payout details, so affiliate_enrollment stays 'pending' and affiliate_url stays a labelled placeholder.",
     "affiliate_url": "PLACEHOLDER-de-notion-alternative",
     "affiliate_enrollment": "pending",
     "affiliate_candidates": {
-      "shortlist": [],
+      "shortlist": [
+        {
+          "program": "Awin (AWIN AG) — German-language publisher programme",
+          "commission": "Network, not a single offer: commission is set per advertiser programme; German-market software programmes read on 2026-10-04 include StudySmarter DE (fixed fee per new premium subscription) and gurado DE (30-day cookie)",
+          "approval": "open self-service signup at ui.awin.com/publisher-signup/de, then per-programme approval; Awin publishes no minimum reach requirement",
+          "note": "Satisfies R2 for de on evidence: a German-language publisher platform with open applications and no traffic floor. Also the only route found that publishes German-language terms (AWIN AG Publisher-AGB for EU tax residence)",
+          "apply_url": "https://ui.awin.com/publisher-signup/de/awin/step1"
+        },
+        {
+          "program": "StudySmarter DE (Awin programme id 130235)",
+          "commission": "Fixed commission per new premium subscription; 30-day cookie, 45-day validation window, monthly invoicing; bespoke terms offered for strong partners",
+          "approval": "open application on the Awin programme profile (\"Registrieren und bei Programm bewerben\"), no published traffic floor",
+          "note": "DACH learning-app SaaS with a subscription model, so a German tool-comparison page has a natural fit; the vertical is education rather than productivity tools",
+          "apply_url": "https://ui.awin.com/merchant-profile/130235"
+        },
+        {
+          "program": "gurado - Gutschein- und Ticketsystem DE (Awin programme id 112830)",
+          "commission": "Programme page states attractive commissions without a published percentage; 30-day cookie; read on 2026-10-04",
+          "approval": "open application on the Awin programme profile, no published traffic floor",
+          "note": "Programme text explicitly suggests comparison content (\"Erstelle einen Produktvergleich\"), which is exactly the pSEO format used here",
+          "apply_url": "https://ui.awin.com/merchant-profile/112830"
+        },
+        {
+          "program": "comspot DE (Awin programme id 16001)",
+          "commission": "1% to 5% depending on product category, 30-day cookie per programme text with 60-day attribution window shown on the profile; B2B purchases not paid",
+          "approval": "open application on the Awin programme profile, no published traffic floor",
+          "note": "Hardware/reseller rather than SaaS, so it is a fallback monetization route for German pages, not a vertical match",
+          "apply_url": "https://ui.awin.com/merchant-profile/16001"
+        }
+      ],
       "rejected_for_launch": [
         {
+          "program": "Semrush",
+          "reason": "requires a minimum of 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of roughly 10,000+ people"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
           "program": "ClickUp / Typeform / Hostinger",
-          "reason": "Language acceptance not published; cannot be verified for de publishers from the official pages, so R2 cannot be satisfied on evidence"
+          "reason": "no German-language acceptance criteria published on their affiliate pages; they remain the shortlist for the en and es locales but cannot evidence R2 for de on their own"
+        }
+      ]
+    },
+    "content": {
+      "intro": "Notion ist bequem, aber drei Dinge treiben Teams zum Wechsel: der Preis pro Mitglied, die Bindung an Notion-eigene Datenbanken und die Frage, ob die Daten beim Anbieter liegen. Die Alternativen unten unterscheiden sich genau dort — Anytype verschlüsselt und ist selbst hostbar, Coda behandelt Dokumente als Datenbankzeilen, Craft ist auf Dokumentgestaltung ausgelegt. Alle Preise wurden direkt von den Preisseiten der Anbieter abgelesen.",
+      "picks": [
+        {
+          "name": "Anytype",
+          "url": "https://anytype.io/pricing",
+          "pricing": "Free: 100 MB remote storage, 10 shared channels, unlimited private channels; Plus 4 USD/Monat mit 1 GB; Pro 8 USD/Monat mit 10 GB; Ultra 16 USD/Monat mit 100 GB — jeweils mit 30 Tage Geld-zurück-Garantie",
+          "best_for": "Teams, die ihre Workspace-Daten verschlüsselt und bei sich selbst halten wollen statt bei einem US-Anbieter"
+        },
+        {
+          "name": "Coda",
+          "url": "https://coda.io/pricing",
+          "pricing": "Free: 0 EUR mit kollaborativen Docs, Tabellen, Formeln und Automationen; Pro 12 EUR pro Doc Maker/Monat bei jährlicher Abrechnung (15 EUR bei monatlicher Abrechnung); Business 33 EUR pro Doc Maker/Monat jährlich (40 EUR monatlich) mit Datenbanken, unbegrenzter Automation und privaten Teamordnern",
+          "best_for": "Wem ein Notion-Ersatz wichtiger ist als ein Dokument-Editor, weil Tabellen, Formeln und Automationen im selben Doc laufen"
+        },
+        {
+          "name": "Craft",
+          "url": "https://craft.do/pricing",
+          "pricing": "Free: 0 EUR mit 1500 Blöcken, 1 GB Speicher, 25 MB Medienlimit und 7 Tagen Versionsverlauf; Plus 8 EUR/Monat bzw. 6,40 EUR bei jährlicher Abrechnung ohne Inhaltslimit und unbegrenztem Speicher; Family 15 EUR (12 EUR jährlich) für 2 bis 6 Plus-Konten; Team 50 EUR/Monat für bis zu 10 Plus-Konten",
+          "best_for": "Wem es um hochwertige Dokumente und Präsentationen geht und die Notion-Datenbank für zweitrangig hält"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Was ist der günstigste Notion-Ersatz für ein kleines Team?",
+          "a": "Jeder der drei Kandidaten hat eine echte kostenlose Stufe: Anytype mit 100 MB Speicher und unbegrenzten privaten Kanälen, Coda mit kollaborativen Docs, Tabellen und Automationen ohne Kosten, Craft mit 1500 Blöcken. Welche Stufe reicht, hängt davon ab, ob ihr Dokumentumfang oder der Funktionsumfang wichtiger ist."
+        },
+        {
+          "q": "Wo liegen die Daten bei den Alternativen?",
+          "a": "Anytype ist als verschlüsseltes, selbst hostbares System positioniert (Any Association, Sitz in der Schweiz) und bewirbt eine Workspace für Firmen mit SSO, Administrationsbereich und Self-Hosting an. Coda und Craft sind klassische SaaS-Angebote; deren Preisseiten nennen keine Self-Hosting-Option."
+        },
+        {
+          "q": "Lohnt sich der Wechsel, wenn Notion im Team nur als Notizbuch dient?",
+          "a": "Dann zahlt ihr fast nichts, denn Notion Free kostet 0 EUR pro Mitglied. Die Preisdifferenz entsteht erst, wenn ihr Plus-Funktionen braucht: Notion Plus liegt bei 9,50 EUR pro Mitglied und Monat, Business bei 19,50 EUR — pro Mitglied, nicht pro Workspace."
+        },
+        {
+          "q": "Wie stark sind die KI-Funktionen im Vergleich?",
+          "a": "Coda bündelt KI in den Docs-Funktionen und bietet sie in Pro und höher, Craft rechnet KI-Assistenten-Credits ab (15 im Free-Tarif, 50 pro Monat in Plus) und schaltet die schnelleren Modelle mit Plus frei, Anytype setzt bei Anytype IDs und Workspace-Funktionen an. Die Preisseiten nennen keine Tokenpreise, deshalb sind die Zahlen hier Plan- und Creditangaben, keine Kostenprognosen."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Notion pricing (Free / Plus 9,50 EUR / Business 19,50 EUR pro Mitglied und Monat, EUR)",
+          "url": "https://www.notion.com/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Anytype pricing (Free / Plus 4 USD / Pro 8 USD / Ultra 16 USD)",
+          "url": "https://anytype.io/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Coda pricing (Free / Pro 12 EUR / Business 33 EUR pro Doc Maker und Monat, jährlich)",
+          "url": "https://coda.io/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Craft pricing (Free / Plus 8 EUR bzw. 6,40 EUR jährlich / Family 15 EUR / Team 50 EUR)",
+          "url": "https://craft.do/pricing",
+          "retrieved": "2026-10-04"
         }
       ]
     }

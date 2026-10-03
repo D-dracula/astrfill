@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluateTable, rankQualified } from './validate-data.mjs';
+import { evaluateTable, rankQualified, selectSampleBatch } from './validate-data.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -54,16 +54,26 @@ test('build emits a URL for every qualified row and none for excluded rows (AE1)
 });
 
 test('a locale with no qualified rows produces no route directory', () => {
-  const localesWithPages = new Set(qualifiedRows.map((row) => row.locale));
+  const serving = new Set(qualifiedRows.map((row) => row.locale));
   const deferredLocales = new Set(
     evaluateTable(rows)
-      .filter((row) => !row.has_program && !localesWithPages.has(row.locale))
+      .filter((row) => !row.has_program && !serving.has(row.locale))
       .map((row) => row.locale),
   );
-  assert.ok(deferredLocales.size > 0, 'table must defer at least one locale for this assertion');
   for (const locale of deferredLocales) {
     assert.equal(existsSync(path.join(dist, locale)), false, `dist/${locale}/ must not exist`);
   }
+
+  // The invariant must hold for every locale the table mentions, whether or not
+  // the current batch happens to defer one: a directory in dist/ exists if and
+  // only if that locale has qualified rows (U3, R2).
+  const localesInTable = new Set(evaluateTable(rows).map((row) => row.locale));
+  for (const entry of readdirSync(dist, { withFileTypes: true })) {
+    // Only locale route directories are in scope; `dist/_astro` is the asset dir.
+    if (!entry.isDirectory() || !localesInTable.has(entry.name)) continue;
+    assert.ok(serving.has(entry.name), `dist/${entry.name}/ exists but ${entry.name} has no qualified rows`);
+  }
+  assert.ok(localesInTable.size > 0);
 });
 
 test('noindex rows emit the robots meta and are absent from the sitemap (KTD8)', async () => {
@@ -172,14 +182,19 @@ function normalize(value) {
 }
 
 test('every sample-batch page carries real authored content, not placeholders (R5)', async () => {
-  // The U4 sample batch: every row carrying authored content must render it.
-  const authored = qualifiedRows.filter((row) => row.content);
+  // The U4 sample batch: the top 3-5 qualified rows by demand (U2 step 4). Rows
+  // outside it may ship without authored copy yet, so the batch is derived from
+  // the gate's own ranking rather than from "rows that happen to have content".
+  const sampleBatch = selectSampleBatch(rows, 5);
   assert.ok(
-    authored.length >= 3 && authored.length <= 5,
-    `expected 3-5 authored sample pages, found ${authored.length}`,
+    sampleBatch.length >= 3 && sampleBatch.length <= 5,
+    `expected a sample batch of 3-5 rows, found ${sampleBatch.length}`,
   );
+  for (const row of sampleBatch) {
+    assert.ok(row.content, `sample-batch row ${row.id} ships without authored content`);
+  }
 
-  for (const row of authored) {
+  for (const row of qualifiedRows.filter((r) => r.content)) {
     const sitePath = `/${row.locale}/${row.slug}/`;
     const html = await readFile(fileFor(sitePath), 'utf8');
 

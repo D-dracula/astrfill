@@ -186,3 +186,37 @@ All facts below were read from the program's own official page/terms unless mark
    after pages have real depth.
 9. Shopify — only if store-building content is added; requires established audience.
 10. Semrush / Ghost — hard no at launch (explicit traffic/audience floors).
+
+## German-language market (verified 2026-10-04, browser reads of official pages)
+
+The `de` locale was deferred on 2026-10-03 for lack of a verified program. Reading
+Awin's own German surfaces resolved it.
+
+### Awin (AWIN AG) — qualifies `de` under R2
+- German publisher page: https://www.awin.com/de/publisher — states verbatim:
+  "Brauche ich eine große Reichweite, um loszulegen? Nein. Eine Mindestanzahl an
+  FollowerInnen ist nicht erforderlich." No traffic or reach floor is published.
+- Terms: https://www.awin.com/de/publisher-terms — "AWIN AG Publisher-AGB" govern
+  publishers whose tax residence is in the EU; a German-language terms surface
+  exists, which is what R2 needs (a program that demonstrably accepts this language).
+- Sign-up: https://ui.awin.com/publisher-signup/de/awin/step1 — open, no gate found.
+  Not submitted: needs operator account and payout details.
+- Caveat: Awin is a network, not one offer. Commission is per advertiser programme.
+
+### German-market programmes with open applications (Awin DE advertiser directory)
+- StudySmarter DE (id 130235): fixed commission per new premium subscription, 30-day
+  cookie, 45-day validation, monthly invoicing. DACH learning-app SaaS — subscription
+  model fits, vertical is education rather than productivity tools.
+  https://ui.awin.com/merchant-profile/130235
+- gurado DE (id 112830): coupon/ticket SaaS, 30-day cookie, no percentage published on
+  the profile. Programme text explicitly invites comparison articles
+  ("Erstelle einen Produktvergleich") — the exact pSEO format used here.
+  https://ui.awin.com/merchant-profile/112830
+- comspot DE (id 16001): 1–5% depending on category, 60-day cookie, B2B not paid.
+  Hardware reseller, so a fallback route for German pages, not a vertical match.
+  https://ui.awin.com/merchant-profile/16001
+
+### Still rejected for the German batch
+- Semrush / Ghost / Bluehost: unchanged hard floors (traffic, audience, working URL).
+- ClickUp / Typeform / Hostinger: remain the en/es shortlist, but publish no
+  German-language acceptance criteria, so they cannot evidence R2 for `de`.

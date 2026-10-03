@@ -25,10 +25,10 @@ export default defineConfig({
   trailingSlash: 'always',
   i18n: {
     defaultLocale: 'en',
-    // Locales are added per batch from validation results (R2/R3). Astro 7 aborts
-    // the build when defaultLocale is missing from locales, so 'en' stays as the
-    // placeholder default until U2 validation confirms the batch locales.
-    locales: ['en'],
+    // Locales are added per batch from validation results (R2/R3): 'en', 'es'
+    // and 'de' each have at least one qualified row with a verified affiliate
+    // program. Astro 7 aborts the build when defaultLocale is missing.
+    locales: ['en', 'es', 'de'],
     routing: {
       prefixDefaultLocale: true,
     },

@@ -33,17 +33,31 @@ const REQUIRED_FIELDS = [
   'demand_source',
   'affiliate_program',
   'affiliate_program_source',
+  'affiliate_enrollment',
+  'affiliate_candidates',
   'affiliate_url',
 ];
 
 const SLUG_FIELDS = ['tool_slug', 'need_slug'];
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 
-/** Which locales have at least one row carrying an affiliate program (R2). */
+/**
+ * Which locales have at least one verified affiliate program (R2).
+ *
+ * Qualification means a program exists and accepts this vertical/language —
+ * it does not mean enrollment is complete. Enrollment status is carried
+ * separately per row as `affiliate_enrollment`, so a pending enrollment
+ * never masquerades as an approved one.
+ */
 export function localesWithProgram(rows) {
   const set = new Set();
   for (const row of rows) {
-    if (typeof row.affiliate_program === 'string' && row.affiliate_program.trim() !== '') {
+    const hasProgram =
+      typeof row.affiliate_program === 'string' && row.affiliate_program.trim() !== '';
+    const hasShortlist = Array.isArray(row.affiliate_candidates?.shortlist)
+      ? row.affiliate_candidates.shortlist.length > 0
+      : false;
+    if (hasProgram && hasShortlist) {
       set.add(row.locale);
     }
   }
@@ -72,6 +86,36 @@ export function assertValidRows(rows) {
       const value = row[field];
       if (field === 'demand_monthly') {
         continue; // checked as an integer below
+      }
+      if (field === 'affiliate_enrollment') {
+        if (!['pending', 'approved', 'rejected'].includes(value)) {
+          throw new Error(`${at}: field "affiliate_enrollment" must be pending|approved|rejected`);
+        }
+        continue;
+      }
+      if (field === 'affiliate_candidates') {
+        if (value === null || typeof value !== 'object') {
+          throw new Error(`${at}: field "affiliate_candidates" must be an object`);
+        }
+        if (!Array.isArray(value.shortlist)) {
+          throw new Error(`${at}: field "affiliate_candidates.shortlist" must be an array`);
+        }
+        // A row may only carry an empty shortlist when its language has no
+        // verified program at all (the R2 deferral case).
+        if (value.shortlist.length === 0 && typeof row.affiliate_program === 'string' && row.affiliate_program.trim() !== '') {
+          throw new Error(`${at}: affiliate_candidates.shortlist is empty but affiliate_program is set`);
+        }
+        if (!Array.isArray(value.rejected_for_launch)) {
+          throw new Error(`${at}: field "affiliate_candidates.rejected_for_launch" must be an array`);
+        }
+        for (const candidate of value.shortlist) {
+          for (const key of ['program', 'commission', 'approval', 'note', 'apply_url']) {
+            if (typeof candidate?.[key] !== 'string' || candidate[key].trim() === '') {
+              throw new Error(`${at}: affiliate_candidates.shortlist entry missing "${key}"`);
+            }
+          }
+        }
+        continue;
       }
       if (field === 'affiliate_program') {
         if (value !== null && typeof value !== 'string') {

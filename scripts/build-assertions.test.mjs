@@ -235,6 +235,37 @@ test('every sample-batch affiliate link carries rel="sponsored nofollow" (R8)', 
   }
 });
 
+test('affiliate enrollment status is tracked and no page ships an unlabelled placeholder (R2/R8)', async () => {
+  const pending = qualifiedRows.filter((row) => row.affiliate_enrollment === 'pending');
+  const approved = qualifiedRows.filter((row) => row.affiliate_enrollment === 'approved');
+
+  // Nothing may be published as "approved" while enrollment is still pending.
+  for (const row of approved) {
+    assert.ok(!row.affiliate_url.startsWith('PLACEHOLDER-'), `${row.id} is approved but has a placeholder URL`);
+  }
+
+  // Every qualified row carries an explicit enrollment state.
+  for (const row of qualifiedRows) {
+    assert.ok(
+      ['pending', 'approved', 'rejected'].includes(row.affiliate_enrollment),
+      `${row.id} has no explicit enrollment state`,
+    );
+    assert.ok(
+      row.affiliate_candidates.shortlist.length > 0 || row.affiliate_program === null,
+      `${row.id} claims no program but lists no candidates`,
+    );
+  }
+
+  // While enrollment is pending, the sample pages must say so rather than
+  // pretending the CTA is a live referral link.
+  if (pending.length > 0) {
+    for (const row of pending) {
+      const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
+      assert.match(html, /Enrollment pending/, `pending enrollment not disclosed on /${row.locale}/${row.slug}/`);
+    }
+  }
+});
+
 test('robots.txt references the sitemap index', async () => {
   const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
   assert.match(robots, /Sitemap: https:\/\/example\.com\/sitemap-index\.xml/);

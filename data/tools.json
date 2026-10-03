@@ -11,8 +11,8 @@
     "description": "Side-by-side comparison of Slack alternatives for lean support teams, with pricing and free-tier limits.",
     "demand_monthly": 18100,
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-en-slack-alternative",
     "content": {
       "intro": "Slack's free plan is genuinely usable, but its two hard limits — 90 days of message history and one-to-one-only huddles — are the reasons most small support teams look elsewhere. The shortlist below separates tools that replace chat wholesale from tools that bundle chat with tasks, and states each one's real entry price.",
@@ -67,6 +67,54 @@
           "retrieved": "2026-10-03"
         }
       ]
+    },
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
     }
   },
   {
@@ -81,8 +129,8 @@
     "description": "Free and paid Granola alternatives compared on transcription quality, pricing, and desktop support.",
     "demand_monthly": 5400,
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-en-granola-alternative",
     "content": {
       "intro": "Granola has no meeting bot — it works from notes you take yourself and uses your device audio, which is the reason researchers and PMs prefer it and the reason sales teams do not. The alternatives split into bot-based transcription tools and other no-bot notepads, and their free tiers are not comparable without reading the caps.",
@@ -127,6 +175,54 @@
           "retrieved": "2026-10-03"
         }
       ]
+    },
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
     }
   },
   {
@@ -141,8 +237,8 @@
     "description": "Raycast alternatives compared on launcher speed, extension support, and one-time pricing.",
     "demand_monthly": 60,
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-en-raycast-alternative",
     "content": {
       "intro": "Raycast's Pro plan bundles clipboard history behind a monthly subscription, which is the line most launcher-switchers object to. The alternatives below are chosen for one-time pricing or for doing a single job properly without a launcher subscription.",
@@ -197,6 +293,54 @@
           "retrieved": "2026-10-03"
         }
       ]
+    },
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
     }
   },
   {
@@ -211,8 +355,8 @@
     "description": "Comparativa de alternativas de Slack para equipos de soporte reducidos, con precios y límites del plan gratuito.",
     "demand_monthly": 1300,
     "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-es-slack-alternativa",
     "content": {
       "intro": "Para la mayoría de los equipos el motivo real para cambiar de Slack es económico: el plan gratuito limita el historial a 90 días y las reuniones de grupo. Como Microsoft ya vende Microsoft 365 sin Teams, hoy se puede comparar el precio real de cada opción en lugar de asumir que Teams viene incluido.",
@@ -267,6 +411,54 @@
           "retrieved": "2026-10-03"
         }
       ]
+    },
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
     }
   },
   {
@@ -281,8 +473,8 @@
     "description": "Alternativas a Cursor comparadas por precio, calidad del autocompletado y soporte en español.",
     "demand_monthly": 45,
     "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-es-cursor-alternativa",
     "content": {
       "intro": "Cursor sigue siendo un editor excelente, pero su modelo de créditos ligados al consumo de API hizo que algunos equipos pasaran de una cuota fija a un gasto mensual impredecible. Las alternativas de este listado responden a tres necesidades distintas: precio previsible, integración con el IDE existente y opciones autoalojadas para datos regulados.",
@@ -332,6 +524,54 @@
           "retrieved": "2026-10-03"
         }
       ]
+    },
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
     }
   },
   {
@@ -346,9 +586,57 @@
     "description": "Perplexity alternatives compared on citation quality and free usage limits.",
     "demand_monthly": 8,
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-en-perplexity-alternative"
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
+    "affiliate_url": "PLACEHOLDER-en-perplexity-alternative",
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
+    }
   },
   {
     "id": "es-granola-alternative",
@@ -362,9 +650,57 @@
     "description": "Alternativas gratuitas y de pago a Granola comparadas por transcripción, precio y soporte en escritorio.",
     "demand_monthly": 40,
     "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
-    "affiliate_program": "Program name recorded at U4 enrollment",
-    "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-es-granola-alternative"
+    "affiliate_program": "Pending enrollment — shortlist: ClickUp, Typeform, Hostinger",
+    "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
+    "affiliate_url": "PLACEHOLDER-es-granola-alternative",
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [
+        {
+          "program": "ClickUp",
+          "commission": "Lifetime recurring; PartnerStack page states $2.50/$10/$28 by country tier while the marketing page says up to $25 per signup — figures conflict, confirm after approval",
+          "approval": "manual review via PartnerStack",
+          "note": "Explicitly permits blogs and comparison content",
+          "apply_url": "https://clickup.com/affiliate"
+        },
+        {
+          "program": "Typeform",
+          "commission": "15% recurring, capped at $500",
+          "approval": "self-serve, no application form",
+          "note": "Zero gate: first reachable conversion at launch",
+          "apply_url": "https://www.typeform.com/partners/"
+        },
+        {
+          "program": "Hostinger",
+          "commission": "from 40% of first purchase, rising with volume; new affiliates start at 50% for 12 months per tutorials, official page says starts at 40%",
+          "approval": "manual, up to 5 business days",
+          "note": "Hosting fits a comparison-site audience",
+          "apply_url": "https://www.hostinger.com/affiliates"
+        }
+      ],
+      "rejected_for_launch": [
+        {
+          "program": "Semrush",
+          "reason": "requires minimum 1,000 unique monthly visitors and declines sites under construction"
+        },
+        {
+          "program": "Bluehost",
+          "reason": "requires a working URL, appropriate content and some traffic"
+        },
+        {
+          "program": "Shopify",
+          "reason": "requires an owned active website with an established audience"
+        },
+        {
+          "program": "Ghost",
+          "reason": "requires an established audience of ~10,000+ people"
+        },
+        {
+          "program": "Kinsta",
+          "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
+    }
   },
   {
     "id": "de-notion-alternative",
@@ -379,7 +715,17 @@
     "demand_monthly": 2100,
     "demand_source": "Google Keyword Planner, free tier, worldwide, de, fetched 2026-10-03",
     "affiliate_program": null,
-    "affiliate_program_source": "No affiliate program accepting de found with free tooling during U2 validation; language deferred per R2",
-    "affiliate_url": "PLACEHOLDER-de-notion-alternative"
+    "affiliate_program_source": "No verified program accepting de-language publishers was found when reading official affiliate pages on 2026-10-03; the shortlist programs do not publish per-language acceptance criteria and no German-market program with an open application was confirmed. Language deferred per R2.",
+    "affiliate_url": "PLACEHOLDER-de-notion-alternative",
+    "affiliate_enrollment": "pending",
+    "affiliate_candidates": {
+      "shortlist": [],
+      "rejected_for_launch": [
+        {
+          "program": "ClickUp / Typeform / Hostinger",
+          "reason": "Language acceptance not published; cannot be verified for de publishers from the official pages, so R2 cannot be satisfied on evidence"
+        }
+      ]
+    }
   }
 ]

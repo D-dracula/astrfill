@@ -23,6 +23,26 @@ const tools = defineCollection({
     demand_source: z.string().min(1),
     affiliate_program: z.string().nullable(),
     affiliate_program_source: z.string().min(1),
+    /** `pending` until an operator submits the application with real account details. */
+    affiliate_enrollment: z.enum(['pending', 'approved', 'rejected']),
+    affiliate_candidates: z.object({
+      shortlist: z
+        .array(
+          z.object({
+            program: z.string().min(1),
+            commission: z.string().min(1),
+            approval: z.string().min(1),
+            note: z.string().min(1),
+            apply_url: z.string().url(),
+          }),
+        )
+        // Empty is legitimate only for a locale deferred under R2 (no verified program),
+        // which the validation script enforces against `affiliate_program`.
+        ,
+      rejected_for_launch: z.array(
+        z.object({ program: z.string().min(1), reason: z.string().min(1) }),
+      ),
+    }),
     affiliate_url: z.string().min(1),
     /** Written by Hermes for the U4 sample batch; absent until a row is authored. */
     content: z

@@ -20,24 +20,53 @@ Both commands must exit 0. `npm test` runs the post-build assertions against
 
 ## 1. Affiliate program enrollment (R2/R8)
 
-The table in `data/tools.json` currently carries placeholder `affiliate_url`
-values (`PLACEHOLDER-*`) and `affiliate_program: "Program name recorded at U4
-enrollment"`. Zero enrollments are confirmed as of 2026-10-03 — per the plan's
-Goal Capsule this is a **launch-blocking open question**, not a silent deferral.
+**Status: researched and shortlisted; application not yet submitted.** The
+shortlist below was compiled by reading each program's own official affiliate
+page on 2026-10-03. Per-row copies live in `data/tools.json` under
+`affiliate_candidates`, and `affiliate_enrollment` is `pending` for every row.
 
-To clear it:
+### Verified shortlist (no traffic floor found)
 
-1. Choose the sample language's network (English or Spanish; both pass the
-   R1/R2 gate today — see `npm run validate:data`).
-2. Apply to a program that accepts new, low-traffic sites.
-3. Replace the `PLACEHOLDER-*` values in `data/tools.json` with the real
-   tracking URLs for the top-ranked rows, and set `affiliate_program` to the
-   program name.
-4. Re-run `npm run build && npm test`. Each page's CTA must still carry
-   `rel="sponsored nofollow"` — the build assertions enforce this.
+| Program | Commission | Approval | Why it fits |
+|---|---|---|---|
+| [ClickUp](https://clickup.com/affiliate) | Lifetime recurring. Note: the marketing page says "up to $25 per signup" while the PartnerStack page states $2.50/$10/$28 by country tier — **confirm after approval** | Manual, via PartnerStack | Explicitly permits blogs and comparison content |
+| [Typeform](https://www.typeform.com/partners/) | 15% recurring, capped at $500 | **Self-serve — no application form** | Zero gate; the only program reachable without review |
+| [Hostinger](https://www.hostinger.com/affiliates) | Official page: starts at 40% of first purchase, rising with volume | Manual, up to 5 business days | Hosting matches a comparison-site audience |
 
-Until step 3 is done, clicking the CTA on a live page goes nowhere. Do not
-publish with placeholders in place.
+Recommended order: **Typeform** first (instant, first reachable conversion),
+then **ClickUp** (best vertical fit), then **Hostinger**.
+
+### Rejected for launch — traffic or audience floor
+
+| Program | Stated requirement |
+|---|---|
+| Semrush | "your website(s) should have a minimum of 1,000 unique visitors in monthly traffic"; declines sites "under construction" |
+| Bluehost | requires "a working URL, appropriate content, and some traffic directed to the site" |
+| Shopify | requires "an active website… an established audience" |
+| Ghost | requires "an established audience (~10,000 people or more)" |
+| Kinsta | rejects sites under construction and sites "that display lists of tools or services with no further information" |
+
+The Kinsta criterion is a content-shape constraint worth keeping in mind as
+the batch scales: comparison pages need real editorial content, not bare lists.
+
+### To complete enrollment
+
+1. Apply to Typeform first (self-serve), then ClickUp via PartnerStack.
+2. Replace the `PLACEHOLDER-*` values in `data/tools.json` with the real
+   tracking URLs for the top-ranked rows.
+3. Set `affiliate_program` to the enrolled program's name and
+   `affiliate_enrollment` to `approved`.
+4. Run `npm run build && npm test`. The pending-enrollment disclosure on each
+   page disappears automatically, and the build assertions then require a real
+   non-placeholder URL.
+
+The pages currently render an explicit "Enrollment pending" note next to the
+CTA, so a placeholder can never pass as a live referral link.
+
+Unverified: Kit (ConvertKit) — `kit.com` is behind anti-bot walls on every fetch
+method, so third-party claims are not cited. No official affiliate page was
+found for Zapier, monday.com, Tally, Pocus, or Namecheap, so no numbers are
+claimed for them.
 
 ## 2. Cloudflare Pages (KTD6)
 

@@ -32,6 +32,19 @@ const baseRow = {
   demand_source: 'Google Keyword Planner, free tier, en',
   affiliate_program: 'Program A',
   affiliate_program_source: 'confirmed during validation',
+  affiliate_enrollment: 'approved',
+  affiliate_candidates: {
+    shortlist: [
+      {
+        program: 'Program A',
+        commission: '$10 per sale',
+        approval: 'manual',
+        note: 'accepts comparison sites',
+        apply_url: 'https://example.com/affiliates',
+      },
+    ],
+    rejected_for_launch: [],
+  },
   affiliate_url: 'https://example.com/tool',
 };
 
@@ -97,6 +110,36 @@ test('non-integer demand_monthly fails validation naming the field', () => {
 
 test('empty table is an explicit error, not an empty success', () => {
   assert.throws(() => assertValidRows([]), /empty/i);
+});
+
+test('affiliate enrollment status must be one of the three known values', () => {
+  assert.throws(
+    () => assertValidRows([rowWith({ affiliate_enrollment: 'maybe' })]),
+    /"affiliate_enrollment"/,
+  );
+});
+
+test('a locale cannot claim a program while its candidate shortlist is empty (AE2)', () => {
+  assert.throws(
+    () =>
+      assertValidRows([
+        rowWith({ affiliate_candidates: { shortlist: [], rejected_for_launch: [] } }),
+      ]),
+    /shortlist is empty/,
+  );
+  // the same row with no program claim stays valid and defers the locale
+  const deferred = rowWith({
+    affiliate_program: null,
+    affiliate_candidates: { shortlist: [], rejected_for_launch: [] },
+  });
+  assert.equal(evaluateTable([deferred])[0].qualified, false);
+});
+
+test('language qualification requires a verified program, not just a name', () => {
+  const named = rowWith({ affiliate_program: 'Program A', affiliate_candidates: { shortlist: [], rejected_for_launch: [] } });
+  // structurally invalid, but localesWithProgram must also refuse to count it
+  assert.equal(localesWithProgram([named]).size, 0);
+  assert.deepEqual([...localesWithProgram([baseRow])], ['en']);
 });
 
 test('duplicate ids fail validation', () => {

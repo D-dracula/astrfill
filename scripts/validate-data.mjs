@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+/**
+ * Demand-validation gate (R1/R2, KTD5, KTD7, KTD8).
+ *
+ * Pure functions over the tools data table: no I/O in the logic, so
+ * `node --test` exercises them directly. Running the file as a script prints
+ * the ranked qualified set and exits 0/1.
+ *
+ *   qualified  = demand_monthly >= PAGE_MIN   && the row's locale has an affiliate program
+ *   indexable  = demand_monthly >= INDEX_MIN
+ *
+ * Both constants are tuned per batch as niche data accumulates (KTD7).
+ */
+
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+export const PAGE_MIN = 10;
+export const INDEX_MIN = 100;
+
+const REQUIRED_FIELDS = [
+  'id',
+  'locale',
+  'tool',
+  'tool_slug',
+  'need',
+  'need_slug',
+  'slug',
+  'title',
+  'description',
+  'demand_monthly',
+  'demand_source',
+  'affiliate_program',
+  'affiliate_program_source',
+  'affiliate_url',
+];
+
+const SLUG_FIELDS = ['tool_slug', 'need_slug'];
+const SLUG_PATTERN = /^[a-z0-9-]+$/;
+
+/** Which locales have at least one row carrying an affiliate program (R2). */
+export function localesWithProgram(rows) {
+  const set = new Set();
+  for (const row of rows) {
+    if (typeof row.affiliate_program === 'string' && row.affiliate_program.trim() !== '') {
+      set.add(row.locale);
+    }
+  }
+  return set;
+}
+
+/** Throws on the first structural problem, naming the offending field (AE1/U2 scenario 5). */
+export function assertValidRows(rows) {
+  if (!Array.isArray(rows)) {
+    throw new Error('data table must be an array of rows');
+  }
+  if (rows.length === 0) {
+    throw new Error('data table is empty: nothing to validate, refusing to pass an empty batch');
+  }
+
+  const seenIds = new Set();
+  rows.forEach((row, index) => {
+    const at = `row ${index}`;
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) {
+      throw new Error(`${at}: must be an object`);
+    }
+    for (const field of REQUIRED_FIELDS) {
+      if (!(field in row)) {
+        throw new Error(`${at}: missing required field "${field}"`);
+      }
+      const value = row[field];
+      if (field === 'demand_monthly') {
+        continue; // checked as an integer below
+      }
+      if (field === 'affiliate_program') {
+        if (value !== null && typeof value !== 'string') {
+          throw new Error(`${at}: field "affiliate_program" must be a string or null`);
+        }
+        continue;
+      }
+      if (typeof value !== 'string' || value.trim() === '') {
+        throw new Error(`${at}: field "${field}" must be a non-empty string`);
+      }
+    }
+    if (!Number.isInteger(row.demand_monthly) || row.demand_monthly < 0) {
+      throw new Error(`${at}: field "demand_monthly" must be a non-negative integer`);
+    }
+    for (const field of SLUG_FIELDS) {
+      if (!SLUG_PATTERN.test(row[field])) {
+        throw new Error(`${at}: field "${field}" must match ${SLUG_PATTERN}`);
+      }
+    }
+    if (seenIds.has(row.id)) {
+      throw new Error(`${at}: duplicate id "${row.id}"`);
+    }
+    seenIds.add(row.id);
+  });
+  return true;
+}
+
+/** Flags one row (KTD8). `hasProgram` is the row's locale affiliate-program availability (R2). */
+export function qualifyRow(row, hasProgram) {
+  const demand = row.demand_monthly;
+  return {
+    ...row,
+    has_program: hasProgram,
+    qualified: demand >= PAGE_MIN && hasProgram,
+    indexable: demand >= INDEX_MIN && hasProgram,
+    excluded_reason: demand < PAGE_MIN
+      ? `demand_monthly ${demand} below PAGE_MIN ${PAGE_MIN}`
+      : !hasProgram
+        ? `locale "${row.locale}" has no affiliate program (R2 deferral)`
+        : null,
+  };
+}
+
+/** Every row flagged, in table order. */
+export function evaluateTable(rows) {
+  assertValidRows(rows);
+  const programLocales = localesWithProgram(rows);
+  return rows.map((row) => qualifyRow(row, programLocales.has(row.locale)));
+}
+
+/** Qualified rows ranked by demand descending, ties broken by id (KTD3: deterministic order). */
+export function rankQualified(evaluated) {
+  return evaluated
+    .filter((row) => row.qualified)
+    .sort((a, b) => b.demand_monthly - a.demand_monthly || a.id.localeCompare(b.id));
+}
+
+/** The sample batch: top `size` qualified rows (U2 step 4). */
+export function selectSampleBatch(rows, size = 5) {
+  const ranked = rankQualified(evaluateTable(rows));
+  return ranked.slice(0, size);
+}
+
+async function main() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const tablePath = path.resolve(here, '..', 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(tablePath, 'utf8'));
+  const evaluated = evaluateTable(rows);
+  const ranked = rankQualified(evaluated);
+
+  console.log(`rows: ${rows.length}`);
+  console.log(`qualified: ${ranked.length}`);
+  console.log(`indexable: ${ranked.filter((r) => r.indexable).length}`);
+  console.log(`locales with program: ${[...localesWithProgram(rows)].join(', ') || 'none'}`);
+  console.log(`\nranking (demand desc):`);
+  for (const row of ranked) {
+    console.log(
+      `  ${String(row.demand_monthly).padStart(6)}  ${row.indexable ? 'indexable' : 'noindex '}  ${row.locale}/${row.slug}`,
+    );
+  }
+  const excluded = evaluated.filter((row) => !row.qualified);
+  if (excluded.length > 0) {
+    console.log(`\nexcluded (${excluded.length}):`);
+    for (const row of excluded) {
+      console.log(`  ${row.locale}/${row.slug} — ${row.excluded_reason}`);
+    }
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`validation failed: ${error.message}`);
+    process.exit(1);
+  });
+}

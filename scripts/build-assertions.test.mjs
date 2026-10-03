@@ -158,6 +158,83 @@ test('every page route carries the full R6 wiring', async () => {
   }
 });
 
+/** Collapse whitespace and decode the entities Astro escapes, so authored
+ *  copy can be compared against rendered HTML without brittle escaping rules. */
+function normalize(value) {
+  return value
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#x27;/g, "'")
+    .replace(/\s+/g, ' ');
+}
+
+test('every sample-batch page carries real authored content, not placeholders (R5)', async () => {
+  // The U4 sample batch: every row carrying authored content must render it.
+  const authored = qualifiedRows.filter((row) => row.content);
+  assert.ok(
+    authored.length >= 3 && authored.length <= 5,
+    `expected 3-5 authored sample pages, found ${authored.length}`,
+  );
+
+  for (const row of authored) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+
+    assert.ok(
+      normalize(html).includes(normalize(row.content.intro.slice(0, 40))),
+      `intro missing on ${sitePath}`,
+    );
+    const rendered = normalize(html);
+    for (const pick of row.content.picks) {
+      assert.ok(rendered.includes(normalize(pick.name)), `pick "${pick.name}" missing on ${sitePath}`);
+      assert.ok(
+        rendered.includes(normalize(pick.pricing)),
+        `pricing for "${pick.name}" missing on ${sitePath}`,
+      );
+      assert.ok(
+        rendered.includes(normalize(pick.best_for)),
+        `best_for for "${pick.name}" missing on ${sitePath}`,
+      );
+    }
+    for (const item of row.content.faq) {
+      assert.ok(rendered.includes(normalize(item.q)), `FAQ question missing on ${sitePath}`);
+    }
+    for (const source of row.content.sources) {
+      assert.ok(html.includes(source.url), `source URL missing on ${sitePath}`);
+    }
+
+    // FAQPage structured data rides along with the authored FAQ (R6)
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    const graph = JSON.parse(ld[1])['@graph'];
+    assert.ok(graph.some((n) => n['@type'] === 'FAQPage'), `no FAQPage JSON-LD on ${sitePath}`);
+
+    // no lorem/placeholder body copy
+    assert.doesNotMatch(html, /lorem ipsum/i);
+  }
+});
+
+test('every sample-batch affiliate link carries rel="sponsored nofollow" (R8)', async () => {
+  const authored = qualifiedRows.filter((row) => row.content);
+  for (const row of authored) {
+    const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
+    const affiliateTags = [...html.matchAll(/<a[^>]*href="[^"]*"[^>]*rel="sponsored nofollow"[^>]*>/g)];
+    assert.ok(affiliateTags.length > 0, `no sponsored affiliate link on /${row.locale}/${row.slug}/`);
+    for (const tag of affiliateTags) {
+      assert.ok(
+        tag[0].includes(row.affiliate_url),
+        `sponsored link does not point at the row affiliate_url on /${row.locale}/${row.slug}/`,
+      );
+    }
+    // editorial citations are nofollow but never sponsored
+    for (const tag of html.match(/<a[^>]*rel="nofollow noopener"[^>]*>/g) ?? []) {
+      assert.ok(!/sponsored/.test(tag), 'editorial source links must not be rel=sponsored');
+    }
+  }
+});
+
 test('robots.txt references the sitemap index', async () => {
   const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
   assert.match(robots, /Sitemap: https:\/\/example\.com\/sitemap-index\.xml/);

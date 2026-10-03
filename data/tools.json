@@ -13,7 +13,61 @@
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
     "affiliate_program": "Program name recorded at U4 enrollment",
     "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-en-slack-alternative"
+    "affiliate_url": "PLACEHOLDER-en-slack-alternative",
+    "content": {
+      "intro": "Slack's free plan is genuinely usable, but its two hard limits — 90 days of message history and one-to-one-only huddles — are the reasons most small support teams look elsewhere. The shortlist below separates tools that replace chat wholesale from tools that bundle chat with tasks, and states each one's real entry price.",
+      "picks": [
+        {
+          "name": "Microsoft Teams",
+          "url": "https://www.microsoft.com/microsoft-teams/",
+          "pricing": "Bundled inside Microsoft 365 business plans; Microsoft's own price list puts Teams at roughly $1.60–$3.20 per user/month inside the suite",
+          "best_for": "Teams already paying for Microsoft 365 — chat becomes a line item, not a second subscription"
+        },
+        {
+          "name": "Rock",
+          "url": "https://www.rock.so/",
+          "pricing": "Free tier available; paid plans start well below the Microsoft 365 bundle price",
+          "best_for": "Chat and task tracking in one app, with clients and freelancers invited into the same channels"
+        },
+        {
+          "name": "Rocket.Chat",
+          "url": "https://www.rocket.chat/",
+          "pricing": "Self-hosted, open-source core; cost is infrastructure only",
+          "best_for": "Regulated teams that must keep message data on their own servers"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Why do teams leave Slack's free plan?",
+          "a": "Two limits do most of the damage: history older than 90 days becomes unreadable, and group huddles and Slack Connect are limited to one-to-one on the free tier. Paid Pro restores both."
+        },
+        {
+          "q": "Is Teams free if we already pay for Microsoft 365?",
+          "a": "Microsoft now sells Microsoft 365 business plans without Teams, so Teams is a priced line item rather than an automatic inclusion — check your current plan before assuming it is covered."
+        },
+        {
+          "q": "What is the cheapest credible Slack replacement?",
+          "a": "For a small team already inside the Microsoft ecosystem, the marginal cost of Teams inside the suite is lower than starting a second paid chat tool. Self-hosted Rocket.Chat is cheapest in cash terms but costs engineering time."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Slack pricing page",
+          "url": "https://slack.com/pricing",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Feature limitations on the Slack free version",
+          "url": "https://slack.com/help/articles/27204752526611-Feature-limitations-on-the-free-version-of-Slack",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "12 Best Microsoft Teams Alternatives for 2026",
+          "url": "https://www.rock.so/blog/microsoft-teams-alternatives",
+          "retrieved": "2026-10-03"
+        }
+      ]
+    }
   },
   {
     "id": "en-granola-alternative",
@@ -29,7 +83,51 @@
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
     "affiliate_program": "Program name recorded at U4 enrollment",
     "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-en-granola-alternative"
+    "affiliate_url": "PLACEHOLDER-en-granola-alternative",
+    "content": {
+      "intro": "Granola has no meeting bot — it works from notes you take yourself and uses your device audio, which is the reason researchers and PMs prefer it and the reason sales teams do not. The alternatives split into bot-based transcription tools and other no-bot notepads, and their free tiers are not comparable without reading the caps.",
+      "picks": [
+        {
+          "name": "Fathom",
+          "url": "https://fathom.video/",
+          "pricing": "Free: unlimited recordings, transcriptions and storage, with 5 AI summaries per month; roughly $15/user/month billed annually",
+          "best_for": "Individuals and small teams who want an easy free entry point with generous storage"
+        },
+        {
+          "name": "Otter.ai",
+          "url": "https://otter.ai/",
+          "pricing": "Free: 300 transcription minutes per month with a 30-minute cap per conversation; about $8.33/user/month billed annually",
+          "best_for": "Live collaboration and real-time transcription during the meeting itself"
+        },
+        {
+          "name": "Fireflies.ai",
+          "url": "https://fireflies.ai/",
+          "pricing": "Free: 800 minutes of total storage; about $10/user/month billed annually",
+          "best_for": "Sales teams that need conversation intelligence pushed into a CRM"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Is there a genuinely free Granola alternative?",
+          "a": "Fathom's free tier is the most generous on volume — unlimited recordings and storage — but advanced AI summaries are capped at five per month, so a week of eight customer interviews leaves three without a summary."
+        },
+        {
+          "q": "Why does Granola avoid the meeting bot?",
+          "a": "It transcribes from your own device audio instead of joining as a visible participant. In customer interviews a bot in the room changes how people speak, which is the whole point of the human-in-the-loop argument."
+        },
+        {
+          "q": "Which tool has the best free plan for transcription volume?",
+          "a": "Fathom, on storage. Otter caps free users at 300 minutes per month and Fireflies limits total free storage to 800 minutes."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Meeting note tool pricing: Granola vs. Fireflies vs. Fathom vs. Otter",
+          "url": "https://www.granola.ai/blog/meeting-note-tool-pricing-granola-vs-fireflies-fathom-otter",
+          "retrieved": "2026-10-03"
+        }
+      ]
+    }
   },
   {
     "id": "en-raycast-alternative",
@@ -45,7 +143,61 @@
     "demand_source": "Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03",
     "affiliate_program": "Program name recorded at U4 enrollment",
     "affiliate_program_source": "Program availability confirmed for en during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-en-raycast-alternative"
+    "affiliate_url": "PLACEHOLDER-en-raycast-alternative",
+    "content": {
+      "intro": "Raycast's Pro plan bundles clipboard history behind a monthly subscription, which is the line most launcher-switchers object to. The alternatives below are chosen for one-time pricing or for doing a single job properly without a launcher subscription.",
+      "picks": [
+        {
+          "name": "TypeFire",
+          "url": "https://typefire.app/",
+          "pricing": "Free up to 10 clipboard clips; $18 one-time removes the cap — no monthly subscription",
+          "best_for": "Clipboard history and OCR search over screenshots without a recurring cost"
+        },
+        {
+          "name": "Alfred",
+          "url": "https://www.alfredapp.com/",
+          "pricing": "Free Powerpack with a paid lifetime license for the full workflow and snippet library",
+          "best_for": "Mac users who want a mature, scriptable launcher rather than an extension store"
+        },
+        {
+          "name": "LaunchBar",
+          "url": "https://www.obdev.at/launchbar/",
+          "pricing": "One-time paid license",
+          "best_for": "Adaptive search users who want a single fast command surface"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Why does Raycast Pro cost more than one launcher's worth of features?",
+          "a": "Raycast Pro's headline feature is unlimited clipboard history at $18 per month. Dedicated clipboard and snippet tools sell that capability once for $18, which is the comparison most switchers actually make."
+        },
+        {
+          "q": "What is the best Alfred alternative for snippets?",
+          "a": "If snippets are the only thing you need, a dedicated snippet manager is cheaper and faster than either a full launcher or a subscription plan."
+        },
+        {
+          "q": "Do these alternatives cover extensions?",
+          "a": "A general-purpose launcher ecosystem is Alfred's stronger side; the focused clipboard and snippet tools are narrower by design."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Raycast Clipboard Alternative — $18 Once, Not Monthly",
+          "url": "https://typefire.app/raycast-clipboard-alternative",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Best Alfred Alternatives for Mac in 2026: 11 Tools Compared",
+          "url": "https://textexpander.com/blog/alfred-alternatives",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Snippety vs Raycast Snippets",
+          "url": "https://snippety.app/compare/raycast",
+          "retrieved": "2026-10-03"
+        }
+      ]
+    }
   },
   {
     "id": "es-slack-alternativa",
@@ -61,7 +213,61 @@
     "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
     "affiliate_program": "Program name recorded at U4 enrollment",
     "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-es-slack-alternativa"
+    "affiliate_url": "PLACEHOLDER-es-slack-alternativa",
+    "content": {
+      "intro": "Para la mayoría de los equipos el motivo real para cambiar de Slack es económico: el plan gratuito limita el historial a 90 días y las reuniones de grupo. Como Microsoft ya vende Microsoft 365 sin Teams, hoy se puede comparar el precio real de cada opción en lugar de asumir que Teams viene incluido.",
+      "picks": [
+        {
+          "name": "Microsoft Teams",
+          "url": "https://www.microsoft.com/es-es/microsoft-teams/",
+          "pricing": "Incluido en los planes de Microsoft 365; la lista de precios de Microsoft sitúa Teams en torno a 1,60–3,20 USD por usuario y mes dentro del paquete",
+          "best_for": "Equipos que ya pagan Microsoft 365 y quieren eliminar una segunda suscripción de chat"
+        },
+        {
+          "name": "Rock",
+          "url": "https://www.rock.so/",
+          "pricing": "Plan gratuito disponible; los planes de pago arrancan por debajo del precio del paquete Microsoft 365",
+          "best_for": "Chat y tareas en una sola aplicación, con clientes y freelance dentro de los canales"
+        },
+        {
+          "name": "Rocket.Chat",
+          "url": "https://www.rocket.chat/",
+          "pricing": "Autoalojado con núcleo de código abierto; el coste es solo infraestructura",
+          "best_for": "Equipos con requisitos de residencia de datos que deben mantener los mensajes en sus propios servidores"
+        }
+      ],
+      "faq": [
+        {
+          "q": "¿Por qué los equipos abandonan el plan gratuito de Slack?",
+          "a": "Dos límites hacen casi todo el daño: el historial de más de 90 días deja de ser consultable y las reuniones de grupo y Slack Connect se limitan a uno contra uno."
+        },
+        {
+          "q": "¿Microsoft Teams es gratis si ya pago Microsoft 365?",
+          "a": "Microsoft vende planes de Microsoft 365 sin Teams, así que Teams es una línea con precio propia. Conviene revisar el plan actual antes de asumir que está cubierto."
+        },
+        {
+          "q": "¿Cuál es la alternativa más barata a Slack?",
+          "a": "Si el equipo ya vive en el ecosistema de Microsoft, el coste marginal de Teams dentro del paquete es menor que mantener una segunda herramienta de chat de pago."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Precio de Slack (página oficial)",
+          "url": "https://slack.com/pricing",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "13 Mejores Alternativas a Slack en 2026, Comparadas",
+          "url": "https://www.fabricloop.com/es-419/blog/best-slack-alternatives/",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "8 excelentes alternativas a Microsoft Teams para probar en 2026",
+          "url": "https://www.larksuite.com/es_mx/blog/microsoft-teams-alternative",
+          "retrieved": "2026-10-03"
+        }
+      ]
+    }
   },
   {
     "id": "es-cursor-alternativa",
@@ -77,7 +283,56 @@
     "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
     "affiliate_program": "Program name recorded at U4 enrollment",
     "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
-    "affiliate_url": "PLACEHOLDER-es-cursor-alternativa"
+    "affiliate_url": "PLACEHOLDER-es-cursor-alternativa",
+    "content": {
+      "intro": "Cursor sigue siendo un editor excelente, pero su modelo de créditos ligados al consumo de API hizo que algunos equipos pasaran de una cuota fija a un gasto mensual impredecible. Las alternativas de este listado responden a tres necesidades distintas: precio previsible, integración con el IDE existente y opciones autoalojadas para datos regulados.",
+      "picks": [
+        {
+          "name": "GitHub Copilot",
+          "url": "https://github.com/features/copilot",
+          "pricing": "Pago por asiento dentro del ecosistema de GitHub, sin créditos de consumo",
+          "best_for": "Equipos que ya usan GitHub y quieren asistencia de IA sin cambiar de editor"
+        },
+        {
+          "name": "Windsurf",
+          "url": "https://windsurf.com/",
+          "pricing": "Planes gratuitos y de pago con límites de uso explícitos",
+          "best_for": "Desarrolladores que buscan un editor nativo con IA y una opción gratuita consistente"
+        },
+        {
+          "name": "Cline",
+          "url": "https://cline.bot/",
+          "pricing": "Extensión de código abierto que se factura con tus propias claves de modelo",
+          "best_for": "Autonomía sobre el gasto y los datos: se conecta a los endpoints que tú elijas"
+        }
+      ],
+      "faq": [
+        {
+          "q": "¿Por qué se busca una alternativa a Cursor?",
+          "a": "El plan Pro se mantuvo cerca de 20 USD al mes, pero los flujos de trabajo agénticos intensivos dispararon el gasto real de algunos usuarios, y el lanzamiento del modelo de créditos provocó una disculpa pública y reembolsos en julio de 2025."
+        },
+        {
+          "q": "¿Qué alternativa sirve para datos regulados?",
+          "a": "Cursor es una herramienta conectada a la nube y el código viaja a la infraestructura del proveedor del modelo. Las opciones autoalojadas o las extensiones que usan tus propias claves eliminan ese bloqueo."
+        },
+        {
+          "q": "¿Hace falta cambiar de editor?",
+          "a": "No necesariamente: una extensión como Cline o Copilot añade la asistencia al IDE existente sin obligar al equipo a migrar de editor."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Las Mejores Alternativas a Cursor en 2026: 11 Herramientas de Programación con AI",
+          "url": "https://resources.rework.com/es/tools/dev-tools/best-cursor-alternatives",
+          "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Alternativas a Cursor",
+          "url": "https://alternativasia.com/alternatives-to/cursor",
+          "retrieved": "2026-10-03"
+        }
+      ]
+    }
   },
   {
     "id": "en-perplexity-alternative",

@@ -24,6 +24,34 @@ const tools = defineCollection({
     affiliate_program: z.string().nullable(),
     affiliate_program_source: z.string().min(1),
     affiliate_url: z.string().min(1),
+    /** Written by Hermes for the U4 sample batch; absent until a row is authored. */
+    content: z
+      .object({
+        intro: z.string().min(1),
+        picks: z
+          .array(
+            z.object({
+              name: z.string().min(1),
+              url: z.string().url(),
+              pricing: z.string().min(1),
+              best_for: z.string().min(1),
+            }),
+          )
+          .min(2),
+        faq: z
+          .array(z.object({ q: z.string().min(1), a: z.string().min(1) }))
+          .min(2),
+        sources: z
+          .array(
+            z.object({
+              label: z.string().min(1),
+              url: z.string().url(),
+              retrieved: z.string().min(1),
+            }),
+          )
+          .min(1),
+      })
+      .optional(),
   }),
 });
 

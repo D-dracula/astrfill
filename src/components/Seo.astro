@@ -17,9 +17,10 @@ interface Props {
   breadcrumb: { name: string; path: string }[];
   affiliateUrl: string;
   alternates: Alternate[];
+  faq?: { q: string; a: string }[];
 }
 
-const { title, description, canonicalPath, locale, indexable, breadcrumb, affiliateUrl, alternates } =
+const { title, description, canonicalPath, locale, indexable, breadcrumb, affiliateUrl, alternates, faq = [] } =
   Astro.props;
 
 const site = Astro.site ?? new URL('https://example.com');
@@ -45,6 +46,15 @@ const jsonLd = {
       url: canonical,
       isPartOf: { '@type': 'WebSite', name: 'astrfill', url: site.href },
     },
+    faq.length > 0 && {
+      '@type': 'FAQPage',
+      inLanguage: locale,
+      mainEntity: faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    },
     {
       '@type': 'ItemList',
       name: title,
@@ -67,7 +77,7 @@ const jsonLd = {
         },
       ],
     },
-  ],
+  ].filter(Boolean),
 };
 ---
 

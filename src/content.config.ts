@@ -33,7 +33,7 @@ const tools = defineCollection({
             commission: z.string().min(1),
             approval: z.string().min(1),
             note: z.string().min(1),
-            apply_url: z.string().url(),
+            apply_url: z.url(),
           }),
         )
         // Empty is legitimate only for a locale deferred under R2 (no verified program),
@@ -52,7 +52,7 @@ const tools = defineCollection({
           .array(
             z.object({
               name: z.string().min(1),
-              url: z.string().url(),
+              url: z.url(),
               pricing: z.string().min(1),
               best_for: z.string().min(1),
             }),
@@ -65,7 +65,7 @@ const tools = defineCollection({
           .array(
             z.object({
               label: z.string().min(1),
-              url: z.string().url(),
+              url: z.url(),
               retrieved: z.string().min(1),
             }),
           )

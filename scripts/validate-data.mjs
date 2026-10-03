@@ -16,6 +16,63 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/**
+ * @typedef {object} AffiliateCandidate
+ * @property {string} program
+ * @property {string} commission
+ * @property {string} approval
+ * @property {string} note
+ * @property {string} apply_url
+ */
+
+/**
+ * @typedef {object} RejectedProgram
+ * @property {string} program
+ * @property {string} reason
+ */
+
+/**
+ * One row of `data/tools.json` (see `src/content.config.ts` for the schema).
+ * @typedef {object} ToolRow
+ * @property {string} id
+ * @property {string} locale
+ * @property {string} tool
+ * @property {string} tool_slug
+ * @property {string} need
+ * @property {string} need_slug
+ * @property {string} slug
+ * @property {string} title
+ * @property {string} description
+ * @property {number} demand_monthly
+ * @property {string} demand_source
+ * @property {string | null} affiliate_program
+ * @property {string} affiliate_program_source
+ * @property {'pending' | 'approved' | 'rejected'} affiliate_enrollment
+ * @property {{ shortlist: AffiliateCandidate[], rejected_for_launch: RejectedProgram[] }} affiliate_candidates
+ * @property {string} affiliate_url
+ */
+
+/**
+ * Authored comparison copy for a page (written by Hermes, per R5). Optional:
+ * a row qualifies on demand alone and is authored separately.
+ * @typedef {object} PageContent
+ * @property {string} intro
+ * @property {{ name: string, url: string, pricing: string, best_for: string }[]} picks
+ * @property {{ q: string, a: string }[]} faq
+ * @property {{ label: string, url: string, retrieved: string }[]} sources
+ */
+
+/**
+ * A row after the gate has run (KTD8): the source row plus its flags.
+ * @typedef {ToolRow & {
+ *   has_program: boolean,
+ *   qualified: boolean,
+ *   indexable: boolean,
+ *   excluded_reason: string | null,
+ *   content?: PageContent,
+ * }} EvaluatedRow
+ */
+
 export const PAGE_MIN = 10;
 export const INDEX_MIN = 100;
 
@@ -42,12 +99,16 @@ const SLUG_FIELDS = ['tool_slug', 'need_slug'];
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 
 /**
- * Which locales have at least one verified affiliate program (R2).
+ /**
+  * Which locales have at least one verified affiliate program (R2).
  *
  * Qualification means a program exists and accepts this vertical/language —
  * it does not mean enrollment is complete. Enrollment status is carried
  * separately per row as `affiliate_enrollment`, so a pending enrollment
  * never masquerades as an approved one.
+ *
+ * @param {ToolRow[]} rows
+ * @returns {Set<string>}
  */
 export function localesWithProgram(rows) {
   const set = new Set();
@@ -64,7 +125,11 @@ export function localesWithProgram(rows) {
   return set;
 }
 
-/** Throws on the first structural problem, naming the offending field (AE1/U2 scenario 5). */
+/**
+ * Throws on the first structural problem, naming the offending field (AE1/U2 scenario 5).
+ * @param {ToolRow[]} rows
+ * @returns {boolean}
+ */
 export function assertValidRows(rows) {
   if (!Array.isArray(rows)) {
     throw new Error('data table must be an array of rows');
@@ -143,7 +208,12 @@ export function assertValidRows(rows) {
   return true;
 }
 
-/** Flags one row (KTD8). `hasProgram` is the row's locale affiliate-program availability (R2). */
+/**
+ * Flags one row (KTD8). `hasProgram` is the row's locale affiliate-program availability (R2).
+ * @param {ToolRow} row
+ * @param {boolean} hasProgram
+ * @returns {EvaluatedRow}
+ */
 export function qualifyRow(row, hasProgram) {
   const demand = row.demand_monthly;
   return {
@@ -159,21 +229,34 @@ export function qualifyRow(row, hasProgram) {
   };
 }
 
-/** Every row flagged, in table order. */
+/**
+ * Every row flagged, in table order.
+ * @param {ToolRow[]} rows
+ * @returns {EvaluatedRow[]}
+ */
 export function evaluateTable(rows) {
   assertValidRows(rows);
   const programLocales = localesWithProgram(rows);
   return rows.map((row) => qualifyRow(row, programLocales.has(row.locale)));
 }
 
-/** Qualified rows ranked by demand descending, ties broken by id (KTD3: deterministic order). */
+/**
+ * Qualified rows ranked by demand descending, ties broken by id (KTD3: deterministic order).
+ * @param {EvaluatedRow[]} evaluated
+ * @returns {EvaluatedRow[]}
+ */
 export function rankQualified(evaluated) {
   return evaluated
     .filter((row) => row.qualified)
     .sort((a, b) => b.demand_monthly - a.demand_monthly || a.id.localeCompare(b.id));
 }
 
-/** The sample batch: top `size` qualified rows (U2 step 4). */
+/**
+ * The sample batch: top `size` qualified rows (U2 step 4).
+ * @param {ToolRow[]} rows
+ * @param {number} size
+ * @returns {EvaluatedRow[]}
+ */
 export function selectSampleBatch(rows, size = 5) {
   const ranked = rankQualified(evaluateTable(rows));
   return ranked.slice(0, size);

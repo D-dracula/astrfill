@@ -1,0 +1,179 @@
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { evaluateTable, rankQualified } from './validate-data.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, '..');
+const dist = path.join(repoRoot, 'dist');
+const SITE_URL = 'https://example.com';
+
+const rows = JSON.parse(await readFile(path.join(repoRoot, 'data', 'tools.json'), 'utf8'));
+const qualified = rankQualified(evaluateTable(rows));
+const qualifiedRows = qualified;
+const indexableRows = qualified.filter((row) => row.indexable);
+const noindexRows = qualified.filter((row) => !row.indexable);
+
+/** Resolve a site path to its built HTML file (trailingSlash: 'always'). */
+function fileFor(sitePath) {
+  const clean = sitePath.replace(/^\//, '').replace(/\/$/, '');
+  const candidate = clean === '' ? path.join(dist, 'index.html') : path.join(dist, clean, 'index.html');
+  return existsSync(candidate) ? candidate : null;
+}
+
+async function sitemapUrls() {
+  const index = await readFile(path.join(dist, 'sitemap-index.xml'), 'utf8');
+  const chunkMatch = index.match(/<loc>[^<]*(sitemap-[^<]*\.xml)<\/loc>/);
+  assert.ok(chunkMatch, 'sitemap-index.xml references a chunk');
+  const chunk = await readFile(path.join(dist, chunkMatch[1]), 'utf8');
+  return [...chunk.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+}
+
+test('dist/ exists — run npm run build first', () => {
+  assert.ok(existsSync(dist), 'dist/ missing: run `npm run build` before the assertions');
+});
+
+test('build emits a URL for every qualified row and none for excluded rows (AE1)', () => {
+  for (const row of qualifiedRows) {
+    const file = fileFor(`/${row.locale}/${row.slug}/`);
+    assert.ok(file, `missing built page for qualified row ${row.locale}/${row.slug}`);
+  }
+  const excluded = evaluateTable(rows).filter((row) => !row.qualified);
+  assert.ok(excluded.length > 0, 'table must contain at least one excluded row for this assertion');
+  for (const row of excluded) {
+    assert.equal(
+      fileFor(`/${row.locale}/${row.slug}/`),
+      null,
+      `excluded row ${row.locale}/${row.slug} must not produce a page`,
+    );
+  }
+});
+
+test('a locale with no qualified rows produces no route directory', () => {
+  const localesWithPages = new Set(qualifiedRows.map((row) => row.locale));
+  const deferredLocales = new Set(
+    evaluateTable(rows)
+      .filter((row) => !row.has_program && !localesWithPages.has(row.locale))
+      .map((row) => row.locale),
+  );
+  assert.ok(deferredLocales.size > 0, 'table must defer at least one locale for this assertion');
+  for (const locale of deferredLocales) {
+    assert.equal(existsSync(path.join(dist, locale)), false, `dist/${locale}/ must not exist`);
+  }
+});
+
+test('noindex rows emit the robots meta and are absent from the sitemap (KTD8)', async () => {
+  const urls = await sitemapUrls();
+  for (const row of noindexRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    assert.match(html, /<meta name="robots" content="noindex, follow"\s*\/?>/, `missing noindex on ${sitePath}`);
+    assert.ok(
+      !urls.includes(`${SITE_URL}${sitePath}`),
+      `noindex URL ${sitePath} must not be in the sitemap`,
+    );
+  }
+});
+
+test('indexable rows are in the sitemap and carry no noindex meta', async () => {
+  const urls = await sitemapUrls();
+  for (const row of indexableRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    assert.doesNotMatch(html, /name="robots" content="noindex/);
+    assert.ok(urls.includes(`${SITE_URL}${sitePath}`), `${sitePath} missing from sitemap`);
+  }
+});
+
+test('shared pages carry hreflang alternates for each locale serving them', async () => {
+  const byTool = new Map();
+  for (const row of qualifiedRows) {
+    byTool.set(row.tool_slug, [...(byTool.get(row.tool_slug) ?? []), row]);
+  }
+  const shared = [...byTool.values()].filter((group) => group.length > 1);
+  assert.ok(shared.length > 0, 'table must contain a tool served in more than one locale');
+
+  for (const group of shared) {
+    for (const row of group) {
+      const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
+      for (const other of group) {
+        assert.match(
+          html,
+          new RegExp(`hreflang="${other.locale}"`),
+          `${row.locale}/${row.slug} missing hreflang for ${other.locale}`,
+        );
+      }
+      assert.match(html, /hreflang="x-default"/);
+    }
+  }
+});
+
+test('every internal hub and sibling link resolves to a file in dist/', async () => {
+  const pages = await readdir(dist, { recursive: true, withFileTypes: true });
+  const htmlFiles = pages
+    .filter((entry) => entry.isFile() && entry.name === 'index.html')
+    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name));
+
+  assert.ok(htmlFiles.length > 0);
+  let checked = 0;
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    const hrefs = [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+    for (const href of hrefs) {
+      if (href.startsWith('/_astro') || href.includes('.')) continue;
+      const target = href.split('#')[0];
+      assert.ok(fileFor(target), `broken internal link ${href} in ${file}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, 'no internal links were verified');
+});
+
+test('every page route carries the full R6 wiring', async () => {
+  for (const row of qualifiedRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+
+    // structured data
+    assert.match(html, /<script type="application\/ld\+json">/);
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ld, `missing JSON-LD on ${sitePath}`);
+    const parsed = JSON.parse(ld[1]);
+    const types = parsed['@graph'].map((node) => node['@type']);
+    assert.ok(types.includes('BreadcrumbList'), `no BreadcrumbList on ${sitePath}`);
+    assert.ok(types.includes('WebPage'), `no WebPage on ${sitePath}`);
+
+    // breadcrumb nav
+    assert.match(html, /aria-label="Breadcrumb"/);
+    // hub + sibling internal links
+    assert.match(html, new RegExp(`href="/${row.locale}/"`), `missing hub link on ${sitePath}`);
+    assert.match(html, /aria-label="Related pages"/);
+    // affiliate link with the required rel (R8)
+    assert.match(html, /rel="sponsored nofollow"/);
+    assert.ok(html.includes(row.affiliate_url), `affiliate URL missing on ${sitePath}`);
+  }
+});
+
+test('robots.txt references the sitemap index', async () => {
+  const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
+  assert.match(robots, /Sitemap: https:\/\/example\.com\/sitemap-index\.xml/);
+});
+
+test('every sitemap-listed URL returns a file in dist/', async () => {
+  const urls = await sitemapUrls();
+  assert.ok(urls.length > 0);
+  for (const url of urls) {
+    const sitePath = url.replace(SITE_URL, '');
+    assert.ok(fileFor(sitePath), `sitemap lists ${url} but dist/ has no file for it`);
+  }
+});
+
+test('scaling spot-check: every locale hub route is emitted (R7)', () => {
+  for (const locale of new Set(qualifiedRows.map((row) => row.locale))) {
+    assert.ok(fileFor(`/${locale}/`), `missing hub route for locale ${locale}`);
+  }
+});

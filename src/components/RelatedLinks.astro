@@ -1,0 +1,32 @@
+---
+interface Link {
+  title: string;
+  path: string;
+}
+
+interface Props {
+  hubPath: string;
+  hubLabel: string;
+  siblings: Link[];
+}
+
+const { hubPath, hubLabel, siblings } = Astro.props;
+---
+
+<nav aria-label="Related pages" class="mt-10">
+  <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Related comparisons</h2>
+  <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+    <li>
+      <a class="underline hover:text-slate-900" href={hubPath}>{hubLabel}</a>
+    </li>
+    {
+      siblings.map((sibling) => (
+        <li>
+          <a class="underline hover:text-slate-900" href={sibling.path}>
+            {sibling.title}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

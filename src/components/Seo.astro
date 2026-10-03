@@ -1,0 +1,80 @@
+---
+/**
+ * JSON-LD + robots meta + hreflang alternates for one `[locale × tool × need]`
+ * page (R6, KTD4, KTD8).
+ */
+interface Alternate {
+  locale: string;
+  href: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  locale: string;
+  indexable: boolean;
+  breadcrumb: { name: string; path: string }[];
+  affiliateUrl: string;
+  alternates: Alternate[];
+}
+
+const { title, description, canonicalPath, locale, indexable, breadcrumb, affiliateUrl, alternates } =
+  Astro.props;
+
+const site = Astro.site ?? new URL('https://example.com');
+const canonical = new URL(canonicalPath, site).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumb.map((crumb, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: crumb.name,
+        item: new URL(crumb.path, site).href,
+      })),
+    },
+    {
+      '@type': 'WebPage',
+      name: title,
+      description,
+      inLanguage: locale,
+      url: canonical,
+      isPartOf: { '@type': 'WebSite', name: 'astrfill', url: site.href },
+    },
+    {
+      '@type': 'ItemList',
+      name: title,
+      description,
+      inLanguage: locale,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          item: {
+            '@type': 'Product',
+            name: breadcrumb[breadcrumb.length - 1]?.name ?? title,
+            description,
+            offers: {
+              '@type': 'Offer',
+              url: affiliateUrl,
+              availability: 'https://schema.org/InStock',
+            },
+          },
+        },
+      ],
+    },
+  ],
+};
+---
+
+{
+  indexable ? null : <meta name="robots" content="noindex, follow" />
+}
+<link rel="canonical" href={canonical} />
+{alternates.map((alt) => <link rel="alternate" hreflang={alt.locale} href={new URL(alt.href, site).href} />)}
+<link rel="alternate" hreflang="x-default" href={new URL(canonicalPath, site).href} />
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

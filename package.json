@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "validate:data": "node scripts/validate-data.mjs",
-    "test": "node --test scripts/validate-data.test.mjs"
+    "test": "node --test scripts/validate-data.test.mjs && node --test scripts/build-assertions.test.mjs",
+    "test:build": "node --test scripts/build-assertions.test.mjs"
   },
   "dependencies": {
     "astro": "7.3.5"

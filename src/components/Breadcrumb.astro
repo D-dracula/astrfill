@@ -1,0 +1,31 @@
+---
+interface Crumb {
+  name: string;
+  path: string;
+}
+
+interface Props {
+  crumbs: Crumb[];
+}
+
+const { crumbs } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="text-sm text-slate-600">
+  <ol class="flex flex-wrap gap-2">
+    {
+      crumbs.map((crumb, index) => (
+        <li class="flex items-center gap-2">
+          {index > 0 && <span aria-hidden="true">/</span>}
+          {index === crumbs.length - 1 ? (
+            <span aria-current="page" class="text-slate-900">{crumb.name}</span>
+          ) : (
+            <a class="underline hover:text-slate-900" href={crumb.path}>
+              {crumb.name}
+            </a>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

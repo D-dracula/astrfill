@@ -96,6 +96,22 @@
     "affiliate_url": "PLACEHOLDER-en-perplexity-alternative"
   },
   {
+    "id": "es-granola-alternative",
+    "locale": "es",
+    "tool": "Granola",
+    "tool_slug": "granola",
+    "need": "alternativa",
+    "need_slug": "alternativa",
+    "slug": "granola-alternativa",
+    "title": "Mejores alternativas de Granola para notas de reuniones",
+    "description": "Alternativas gratuitas y de pago a Granola comparadas por transcripción, precio y soporte en escritorio.",
+    "demand_monthly": 40,
+    "demand_source": "Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03",
+    "affiliate_program": "Program name recorded at U4 enrollment",
+    "affiliate_program_source": "Program availability confirmed for es during U2 validation; enrollment URL recorded in U4",
+    "affiliate_url": "PLACEHOLDER-es-granola-alternative"
+  },
+  {
     "id": "de-notion-alternative",
     "locale": "de",
     "tool": "Notion",

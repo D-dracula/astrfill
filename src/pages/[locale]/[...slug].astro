@@ -1,0 +1,192 @@
+---
+/**
+ * One dynamic route generating every qualified `locale × tool × need` page
+ * plus the locale hub (R6, R7, KTD4, KTD8).
+ *
+ * The validation gate is imported from `scripts/validate-data.mjs` so the build
+ * and the tests share a single source of truth for `qualified` / `indexable`.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import RelatedLinks from '../../components/RelatedLinks.astro';
+import Seo from '../../components/Seo.astro';
+import { evaluateTable, rankQualified } from '../../../scripts/validate-data.mjs';
+
+interface PageData {
+  kind: 'page' | 'hub';
+  locale: string;
+  // page-only
+  slug?: string;
+  title?: string;
+  description?: string;
+  affiliateUrl?: string;
+  demandMonthly?: number;
+  indexable?: boolean;
+  // hub-only
+  localePages?: { title: string; path: string }[];
+}
+
+interface Route {
+  locale: string;
+  slug: string;
+  data: PageData;
+}
+
+export async function getStaticPaths() {
+  const entries = await getCollection('tools');
+  const rows = entries.map((entry) => entry.data);
+  const evaluated = evaluateTable(rows);
+  const qualified = rankQualified(evaluated);
+
+  const byLocale = new Map<string, typeof qualified>();
+  for (const row of qualified) {
+    const bucket = byLocale.get(row.locale) ?? [];
+    bucket.push(row);
+    byLocale.set(row.locale, bucket);
+  }
+
+  const routes: Route[] = [];
+
+  for (const [locale, localeRows] of byLocale) {
+    // Hub route: empty slug resolves to `/{locale}/` (R6 internal links).
+    routes.push({
+      locale,
+      slug: '',
+      data: {
+        kind: 'hub',
+        locale,
+        localePages: localeRows.map((row) => ({
+          title: row.title,
+          path: `/${row.locale}/${row.slug}/`,
+        })),
+      } as PageData,
+    });
+
+    for (const row of localeRows) {
+      // Sibling pages of the same locale (R6 internal links).
+      const siblings = localeRows
+        .filter((other) => other.id !== row.id)
+        .map((other) => ({
+          title: other.title,
+          path: `/${other.locale}/${other.slug}/`,
+        }));
+
+      // Cross-locale pages serving the same tool carry hreflang alternates.
+      const alternates = qualified
+        .filter((other) => other.tool_slug === row.tool_slug)
+        .map((other) => ({ locale: other.locale, href: `/${other.locale}/${other.slug}/` }));
+
+      routes.push({
+        locale,
+        slug: row.slug,
+        data: {
+          kind: 'page',
+          locale,
+          slug: row.slug,
+          title: row.title,
+          description: row.description,
+          affiliateUrl: row.affiliate_url,
+          demandMonthly: row.demand_monthly,
+          indexable: row.indexable,
+          siblings,
+          alternates,
+        } as PageData,
+      });
+    }
+  }
+
+  // getStaticPaths params must be strings only (Astro 6+), no Astro.* inside.
+  return routes.map((route) => ({
+    params: { locale: route.locale, slug: route.slug },
+    props: route.data,
+  }));
+}
+
+const data = Astro.props as PageData & {
+  siblings?: { title: string; path: string }[];
+  alternates?: { locale: string; href: string }[];
+};
+
+const isHub = data.kind === 'hub';
+const canonicalPath = isHub ? `/${data.locale}/` : `/${data.locale}/${data.slug}/`;
+const hubPath = `/${data.locale}/`;
+const localeRowsForHub = data.localePages ?? [];
+---
+
+<BaseLayout title={data.title ?? `Alternatives by need — ${data.locale}`} description={data.description ?? `All ${data.locale} tool comparisons validated for demand.`}>
+  {!isHub && (
+    <Seo
+      title={data.title!}
+      description={data.description!}
+      canonicalPath={canonicalPath}
+      locale={data.locale}
+      indexable={data.indexable ?? false}
+      breadcrumb={[
+        { name: 'Home', path: '/' },
+        { name: data.locale.toUpperCase(), path: hubPath },
+        { name: data.title!, path: canonicalPath },
+      ]}
+      affiliateUrl={data.affiliateUrl!}
+      alternates={data.alternates ?? []}
+    />
+  )}
+
+  <main class="mx-auto max-w-3xl px-6 py-16">
+    {!isHub && (
+      <Breadcrumb
+        crumbs={[
+          { name: 'Home', path: '/' },
+          { name: data.locale.toUpperCase(), path: hubPath },
+          { name: data.title!, path: canonicalPath },
+        ]}
+      />
+    )}
+
+    <h1 class="mt-6 text-3xl font-bold">{data.title ?? `${data.locale.toUpperCase()} comparisons`}</h1>
+    {!isHub && <p class="mt-4 text-slate-600">{data.description}</p>}
+
+    {
+      !isHub && (
+        <section class="mt-8 rounded-lg border border-slate-200 p-5">
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Verified demand
+          </h2>
+          <p class="mt-2 text-slate-700">
+            {data.demandMonthly?.toLocaleString('en-US')} searches per month for this query. Source:{' '}
+            Google Keyword Planner (free tier).
+          </p>
+          <a
+            class="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+            href={data.affiliateUrl}
+            rel="sponsored nofollow"
+          >
+            See the top pick
+          </a>
+        </section>
+      )
+    }
+
+    {
+      isHub && (
+        <ul class="mt-8 grid gap-3">
+          {localeRowsForHub.map((row: { title: string; path: string }) => (
+            <li>
+              <a class="underline hover:text-slate-900" href={row.path}>
+                {row.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    {!isHub && (
+      <RelatedLinks
+        hubPath={hubPath}
+        hubLabel={`All ${data.locale.toUpperCase()} comparisons`}
+        siblings={data.siblings ?? []}
+      />
+    )}
+  </main>
+</BaseLayout>

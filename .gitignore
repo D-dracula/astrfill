@@ -1,1 +1,4 @@
 .compound-engineering/*.local.yaml
+node_modules/
+dist/
+.astro/

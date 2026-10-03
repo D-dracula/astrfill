@@ -24,7 +24,7 @@ execution: code
 
 ## Product Contract
 
-**Product Contract preservation:** unchanged except one addition to Scope Boundaries (full first-batch content deferred), confirmed at the plan-time scope gate.
+**Product Contract preservation:** changed: Scope Boundaries gained the full-first-batch deferral and Success Criteria bullet 1 was aligned to it — both reflect the sample-batch scope confirmed at the plan-time gate. No R-ID, Key Decision, Flow, or Acceptance Example changed.
 
 ### Summary
 
@@ -86,7 +86,7 @@ The user needs an income stream where demand arrives without client acquisition 
 
 ### Success Criteria
 
-- First batch of 30–50 pages live on free hosting with all R6 wiring verifiable per page.
+- Sample batch of 3–5 pages live on free hosting with all R6 wiring verifiable per page; the full 30–50-page first batch is deferred per Scope Boundaries.
 - At least one language passing the R1/R2 validation gate for the first batch.
 - First affiliate click recorded (R9) — the MVP's definition of done.
 
@@ -114,8 +114,8 @@ The user needs an income stream where demand arrives without client acquisition 
 
 ### Outstanding Questions
 
-- Deferred to Planning: specific affiliate network selection per language; VPS workflow details (branch protections, deploy permissions).
-- Resolved during planning: hosting provider choice (KTD6).
+- Deferred to Planning: specific affiliate network selection for languages beyond the sample batch (the sample language enrolls during U4).
+- Resolved during planning: hosting provider choice (KTD6); VPS workflow details are captured in `docs/deploy.md` during U4's migration step.
 - Resolve Before Planning: none.
 
 ### Sources / Research
@@ -136,17 +136,19 @@ The user needs an income stream where demand arrives without client acquisition 
 - KTD4. All locales use URL prefixes: i18n routing with `prefixDefaultLocale: true` and a `[locale]/[...slug]` route, mapping the `[locale × tool × need]` product directly onto file-based routing. Implements R2, R3.
 - KTD5. The validation gate and generation inputs ship as a Node script tested with the built-in `node --test` runner — no test framework dependency. (session-settled: user-approved — chosen over smoke-only verification: user selected automated tests at the plan-time scope gate). Governs R1.
 - KTD6. Hosting is **Cloudflare Pages** (build `npm run build`, output `dist`, `NODE_VERSION=22`), connected to the GitHub remote for push-to-deploy. Conflict call-out: Cloudflare now recommends Workers static assets for new projects; Pages is kept for its simpler git-integrated workflow and still-supported static hosting — revisit at first migration. Implements R10.
+- KTD7. Demand comes from **Google Keyword Planner's free tier**, queried by Hermes (per KD4). Each row stores `demand_monthly` (integer, monthly average searches for its locale) with the source recorded, and the gate compares against two named constants: `PAGE_MIN` (initial 10 — any verified demand earns a page) and `INDEX_MIN` (initial 100 — earns indexing), tuned per batch as niche data accumulates. Governs R1.
+- KTD8. The validation gate emits two flags per row: `qualified` (demand ≥ PAGE_MIN → page generated) and `indexable` (demand ≥ INDEX_MIN → indexed; otherwise the page renders with `noindex` and is excluded from the sitemap). Resolves the review's noindex contradiction in favor of the two-tier gate (coherence, feasibility) over removal (scope-guardian): it keeps KD7's crawl-budget rationale live for R7 scale, and the sample batch exercises the noindex path through fixtures. Implements R1, KD7; consumed by U3.
 
 ### High-Level Technical Design
 
 ```mermaid
 flowchart TB
-  D[data/tools.json rows] --> V[Validation script: demand threshold + language/program flags]
+  D[data/tools.json rows] --> V[Validation script: PAGE_MIN/INDEX_MIN + language/program flags]
   V -->|qualified rows| C[Content collection: Zod 4 schema]
-  V -->|excluded rows| X[No page generated]
+  V -->|excluded rows| X[No page generated: demand below PAGE_MIN]
   C --> G["getStaticPaths: locale × tool × need"]
   G --> P["Pages [locale]/[...slug]: SEO wiring, affiliate links, hreflang"]
-  P --> N[Below-threshold pages: noindex meta + sitemap filter exclusion]
+  P --> N[Pages with indexable=false: noindex meta + sitemap filter exclusion]
   P --> S[sitemap-index.xml + robots.txt]
   P --> B[dist/ static output]
   B --> CF[Cloudflare Pages]
@@ -168,7 +170,7 @@ U1 → U2 → U3 → U4. U2 and U3 cannot start before U1 establishes the projec
 
 - Astro ships majors quickly (two majors in ~18 months) → pin package versions in `package.json` and upgrade deliberately; the upgrade guides in Sources are the migration anchors.
 - Cloudflare Pages may be superseded by Workers static assets (KTD6) → the `dist/` output is host-portable; migration is configuration-only, not a rebuild.
-- A new site may be rejected by affiliate programs → per R2, unqualifying languages defer instead of blocking; network selection stays in Deferred to Planning.
+- A new site may be rejected by affiliate programs → per R2, unqualifying languages defer instead of blocking; the sample language's program is enrolled during U4 step 1, while network selection for languages beyond the sample batch stays in Deferred to Planning.
 
 ### Sources / Research
 
@@ -242,13 +244,15 @@ docs/
 - **Dependencies:** U1.
 - **Files:** `data/tools.json`, `src/content.config.ts`, `scripts/validate-data.mjs`, `scripts/validate-data.test.mjs`.
 - **Approach:**
-  1. Define 3–5 sample rows in `data/tools.json`, each carrying the minimum data points a page needs, plus per-locale demand values and language-level affiliate-program availability flags.
+  1. Source per-locale `demand_monthly` values and affiliate-program availability flags with free tooling (per KTD7), recording each value's source alongside it, then write the sample rows such that the built batch yields the 3–5-page sample across the validated locales; each row carries the minimum data points a page needs and a required `affiliate_url` (clearly-marked placeholder until U4 replaces it, per R6/R8).
   2. Define the collection in `src/content.config.ts` using the `file()` loader and a Zod 4 schema from `astro/zod`.
-  3. Build `scripts/validate-data.mjs` as a pure function over the table: demand threshold pass/fail (R1) and language qualification (R2) as inputs, qualified-row set as output.
-  4. Test with `node --test` (per KTD5).
+  3. Build `scripts/validate-data.mjs` as a pure function over the table emitting per-row `{qualified, indexable}` flags per KTD8 (PAGE_MIN/INDEX_MIN against `demand_monthly`, R1) plus the language qualification (R2).
+  4. Rank qualified rows by `demand_monthly` descending; the sample batch takes the top 3–5.
+  5. Test with `node --test` (per KTD5).
 - **Test scenarios:**
-  - Row with demand at or above threshold → included in the qualified set.
-  - Row below threshold → excluded (Covers AE1).
+  - Row with demand at or above INDEX_MIN → qualified and indexable.
+  - Row with demand between PAGE_MIN and INDEX_MIN → qualified but not indexable (page renders with noindex).
+  - Row with demand below PAGE_MIN → excluded, no page generated (Covers AE1).
   - Row with demand but its language flagged without an affiliate program → deferred (Covers AE2).
   - Row missing a required field → validation fails naming the field.
   - Empty table → explicit error rather than an empty success.
@@ -261,18 +265,19 @@ docs/
 - **Dependencies:** U2.
 - **Files:** `src/pages/[locale]/[...slug].astro`, `src/pages/robots.txt.ts`, `src/components/Seo.astro`, `src/components/Breadcrumb.astro`, `src/components/RelatedLinks.astro`, `astro.config.mjs`, `scripts/build-assertions.test.mjs`.
 - **Approach:**
-  1. `getStaticPaths()` loads the qualified set inside the function, returns string-only params, and passes full page data via `props` (per KTD4).
+  1. `getStaticPaths()` loads the qualified set inside the function, returns string-only params, passes full page data via `props` (per KTD4), and also emits the locale hub route (empty slug) for each locale with qualified rows so R6's hub links resolve.
   2. The template renders per R6: structured data, breadcrumb, internal links to hub and siblings, hreflang alternates across locales, and affiliate links with `rel="sponsored nofollow"` (per R8).
-  3. Indexing controls: conditional `noindex` meta for any row the validation gate excludes from indexing, sitemap `filter()` excluding the same URLs, and a `robots.txt.ts` endpoint referencing the sitemap index.
+  3. Indexing controls: `noindex` meta for any row whose `indexable` flag is false (per KTD8), sitemap `filter()` excluding the same URLs, and a `robots.txt.ts` endpoint referencing the sitemap index.
   4. Wire `@astrojs/sitemap` with the absolute `site` URL.
-  5. Post-build assertions live in `scripts/build-assertions.test.mjs` and inspect `dist/`.
+  5. Post-build assertions live in `scripts/build-assertions.test.mjs` and inspect `dist/`: URL set, noindex/sitemap behavior, hreflang alternates, hub resolution, and per-page R6 wiring (JSON-LD, breadcrumb, internal links, `rel="sponsored nofollow"`).
 - **Test scenarios:**
   - Build emits a URL for every qualified row × locale, and none for excluded rows (Covers AE1).
-  - A noindex-flagged page emits the robots meta and its URL is absent from `sitemap-index.xml`.
+  - A row with `indexable: false` emits the robots meta and its URL is absent from `sitemap-index.xml`.
   - Shared pages carry hreflang alternate links for each locale that serves them.
   - A locale with no qualified rows produces no route directory.
+  - Every internal hub link rendered on a page resolves to a file in `dist/`.
   - `robots.txt` points at the sitemap index, and every sitemap-listed URL returns a file in `dist/`.
-- **Verification:** The assertion tests pass against a fresh `dist/`, and spot-checking one built page shows the R6 wiring.
+- **Verification:** The assertion tests pass against a fresh `dist/`, including the per-page R6 wiring checks.
 
 ### U4. Sample batch, deploy, and measurement wiring
 
@@ -281,16 +286,19 @@ docs/
 - **Dependencies:** U2, U3.
 - **Files:** `data/tools.json` (final sample rows with real affiliate URLs), `docs/deploy.md`.
 - **Approach:**
-  1. Hermes researches and writes the 3–5 sample pages against the R6 structure (per R5) — real comparison content, not lorem placeholders.
-  2. Connect the GitHub remote to Cloudflare Pages (build command, `dist` output, `NODE_VERSION=22`) and record the runbook in `docs/deploy.md` (per KTD6).
-  3. Register the property in Google Search Console, drop the verification file under `public/`, and submit the sitemap after the first successful deploy.
+  1. Identify and secure enrollment in at least one affiliate program that accepts new zero-traffic sites for the batch's language; record enrollment status in `data/tools.json` as the source of the R2 availability flag, and surface zero confirmed enrollment as a launch-blocking open question (per the Goal Capsule stop conditions). Replace the U2 placeholder `affiliate_url` values with the real URLs for the top-ranked rows.
+  2. Hermes researches and writes the 3–5 sample pages against the R6 structure (per R5) — real comparison content, not lorem placeholders.
+  3. Connect the GitHub remote to Cloudflare Pages (build command, `dist` output, `NODE_VERSION=22`) and record the runbook in `docs/deploy.md` (per KTD6).
+  4. Register the property in Google Search Console, drop the verification file under `public/`, and submit the sitemap after the first successful deploy.
+  5. Migrate to the VPS (per KD6/R10): clone the repository there, run `npm test` and `npm run build` on the VPS, and record branch-protection and deploy-permission details in `docs/deploy.md`.
 - **Execution note:** Content authoring is the deliverable here, not a placeholder — each page must carry its minimum data points before it counts as done.
 - **Test scenarios:**
   - Each sample page renders all required data points and its affiliate link carries `rel="sponsored nofollow"` (Covers R8).
   - The GSC verification file resolves on the deployed domain.
   - The deployed sitemap index resolves and lists only the intended sample URLs.
-  - A deliberate below-threshold row added to the table produces no new URL on rebuild.
-- **Verification:** The live URL serves the sample batch, GSC shows the property verified with the sitemap submitted, and measurement wiring for R9 is in place.
+  - A deliberate below-PAGE_MIN row added to the table produces no new URL on rebuild.
+  - Zero confirmed affiliate enrollment at U4 start → launch-blocking open question raised, not a silent language deferral.
+- **Verification:** The live URL serves the sample batch, GSC shows the property verified with the sitemap submitted, measurement wiring for R9 is in place, and the VPS clone passes `npm test` and `npm run build` per the migration step.
 
 ---
 
@@ -298,11 +306,12 @@ docs/
 
 | Gate | Command / outcome |
 |---|---|
-| Validation + generation tests | `npm test` → `node --test` over `scripts/` passes |
+| Validation + generation tests | `npm test` → `node --test scripts/validate-data.test.mjs` passes |
 | Build (Astro 7 strict compiler) | `npm run build` succeeds and writes `dist/` |
-| Post-build assertions | `build-assertions.test.mjs` passes against `dist/` (URL set, noindex, sitemap, hreflang) |
+| Post-build assertions | `build-assertions.test.mjs` passes against `dist/` (URL set, noindex, sitemap, hreflang, hub resolution, R6 wiring) |
 | Scaling spot-check | Adding a qualified row to `data/tools.json` produces a new URL without template edits (R7) |
 | Deploy smoke | Live domain returns 200; `/sitemap-index.xml` resolves; `robots.txt` references it |
+| VPS migration | `npm test` and `npm run build` pass on the VPS clone; runbook recorded in `docs/deploy.md` |
 | Measurement | GSC property verified; sitemap submitted; affiliate link structure present on live pages |
 
 ---

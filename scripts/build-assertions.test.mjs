@@ -10,7 +10,7 @@ import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch } f
 // SITE_URL env var at deploy time. Importing it here keeps the assertions from
 // asserting against a second hardcoded copy of the domain.
 import { SITE_URL } from '../astro.config.mjs';
-import { ENGLISH_UI, fill, missingLocales, resolve } from '../src/i18n/ui.mjs';
+import { ENGLISH_UI, fill, languageName, missingLocales, resolve } from '../src/i18n/ui.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -817,6 +817,48 @@ test('every nav landmark is labelled in the page language (KD5)', async () => {
     assert.ok(
       html.includes(`aria-label="${ui.relatedPagesLabel}"`),
       `/${row.locale}/ related-pages label missing`,
+    );
+  }
+});
+
+test('every hub string takes its plural from the locale table (KD5)', async () => {
+  // `hubCountSuffix` exists because German needs "Vergleich"/"Vergleiche", which
+  // no `+ 's'` can express. It was applied to the visible count line only: the
+  // template computed the description's `{suffix}` with a hardcoded English rule
+  // and the German and Spanish descriptions ignored `{suffix}` altogether,
+  // hardcoding a plural noun — so `/de/` shipped "Alle 1 Deutsch Tool-Vergleiche".
+  // Assert the built description, for the real page count, with the locale's own
+  // plural form. A hardcoded plural fails this the moment a locale drops to one
+  // page; this locale is already there, so it fails today.
+  const byLocale = new Map();
+  for (const row of qualifiedRows) {
+    byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
+  }
+
+  for (const [locale, localeRows] of byLocale) {
+    const ui = resolve(locale);
+    const endonym = languageName(locale);
+    const count = localeRows.length;
+    const suffix = count === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many;
+    const html = await readFile(fileFor(`/${locale}/`), 'utf8');
+    const desc = html.match(/name="description" content="([^"]*)"/);
+    assert.ok(desc, `/${locale}/ has no meta description`);
+
+    assert.ok(
+      ui.hubDescription.includes('{suffix}'),
+      `${locale} hubDescription hardcodes its plural instead of using {suffix}: "${ui.hubDescription}"`,
+    );
+    const expected = fill(ui.hubDescription, { count, language: endonym, suffix });
+    assert.equal(
+      normalize(desc[1]),
+      normalize(expected),
+      `/${locale}/ description does not use the ${locale} plural for ${count} page(s)`,
+    );
+    // Same rule for the visible count line, so the two cannot drift apart.
+    const countLine = fill(ui.hubCountLine, { count, suffix });
+    assert.ok(
+      normalize(html).includes(normalize(countLine)),
+      `/${locale}/ count line does not use the ${locale} plural`,
     );
   }
 });

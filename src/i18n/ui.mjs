@@ -84,7 +84,7 @@ const ES = {
   sourcesHeading: 'Fuentes',
   hubTitle: 'Alternativas de herramientas en {language}, comparadas con datos',
   hubDescription:
-    'Las {count} comparativas de herramientas en {language} de astrfill. Cada página superó una verificación de demanda de búsqueda, con los precios leídos de las páginas de los propios proveedores.',
+    'Las {count} comparativa{suffix} de herramientas en {language} de astrfill. Cada página superó una verificación de demanda de búsqueda, con los precios leídos de las páginas de los propios proveedores.',
   hubCountLine:
     '{count} comparativa{suffix} en este idioma. Cada una superó una verificación de demanda de búsqueda antes de publicarse.',
   hubCountSuffix: { one: '', many: 's' },
@@ -111,9 +111,9 @@ const DE = {
   officialSite: 'Offizielle Website von {name}',
   questionsHeading: 'Fragen',
   sourcesHeading: 'Quellen',
-  hubTitle: '{language} Tool-Alternativen, nach Belegen verglichen',
+  hubTitle: 'Tool-Alternativen auf {language}, nach Belegen verglichen',
   hubDescription:
-    'Alle {count} {language} Tool-Vergleiche auf astrfill. Jede Seite hat eine geprüfte Suchanfrage-Nachfrage bestanden, die Preise stammen von den Preisseiten der Anbieter selbst.',
+    'Alle {count} Tool-Vergleich{suffix} auf {language} bei astrfill. Jede Seite hat eine geprüfte Suchnachfrage bestanden, die Preise stammen von den Preisseiten der Anbieter selbst.',
   hubCountLine:
     '{count} Vergleich{suffix} in dieser Sprache. Jeder hat vor der Veröffentlichung eine geprüfte Suchanfragen-Nachfrage bestanden.',
   hubCountSuffix: { one: '', many: 'e' },

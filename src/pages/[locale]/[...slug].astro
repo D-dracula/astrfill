@@ -152,16 +152,22 @@ const localeRowsForHub = data.localePages ?? [];
 const ui = resolve(data.locale);
 const language = languageName(data.locale);
 const affiliateLive = !isHub && isLiveAffiliateUrl(data.affiliateUrl);
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 const hubCount = localeRowsForHub.length;
-const hubPlural = plural(hubCount, '', 's');
+// The plural form comes from the locale's own table. This used to be
+// `plural(hubCount, '', 's')` — an English rule hardcoded in the template — and
+// it fed `hubDescription`, whose `{suffix}` the German and Spanish strings never
+// even referenced: they hardcoded a plural noun, so `/de/` rendered "Alle 1 Deutsch
+// Tool-Vergleiche" and a single-page Spanish locale would have read "Las 1
+// comparativas". One rule, from `resolve(locale)`, for both strings.
+const hubSuffix = hubCount === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many;
 const hubLabel = fill(ui.allLocaleComparisons, { language });
 const hubTitle = fill(ui.hubTitle, { language });
-const hubDescription = fill(ui.hubDescription, { count: hubCount, language, suffix: hubPlural });
-const hubCountLine = fill(ui.hubCountLine, {
+const hubDescription = fill(ui.hubDescription, {
   count: hubCount,
-  suffix: hubCount === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many,
+  language,
+  suffix: hubSuffix,
 });
+const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix });
 
 ---
 

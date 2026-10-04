@@ -172,6 +172,30 @@ export function assertValidRows(rows) {
   }
 
   const seenIds = new Set();
+  /*
+   * Route identity is `locale + slug`, not `id` (KTD4). Two rows can carry
+   * different ids and still land on the same URL, and nothing downstream notices:
+   * `getStaticPaths` returns both, Astro resolves the collision as a route
+   * conflict and drops one with a WARN, and the two rows' content is silently
+   * merged into whichever file won. Verified on a probe row duplicating
+   * `en-raycast-alternative`: the build reported
+   *
+   *   [WARN] Could not render `/en/raycast-alternative` from route
+   *   `/[locale]/[...slug]` as it conflicts with higher priority route
+   *
+   * and still exited 0 with "11 page(s) built". The AE1 assertion
+   * ("a URL for every qualified row") passed anyway, because both rows resolve
+   * to the same file — it counts files, not rows, so page loss is invisible to
+   * it. R4 says a qualified row earns a page; a table where two qualified rows
+   * silently become one is a batch that publishes less than the gate approved,
+   * which is exactly the failure the gate exists to prevent (AE1).
+   *
+   * Keyed on the rendered path rather than on `locale`+`tool_slug`+`need_slug`,
+   * because the route is what `slug` produces: two rows can carry different
+   * tool/need slugs and still collide if `slug` repeats, and a mismatched `slug`
+   * is checked separately below.
+   */
+  const seenRoutes = new Map();
   rows.forEach((row, index) => {
     const at = `row ${index}`;
     if (row === null || typeof row !== 'object' || Array.isArray(row)) {
@@ -237,6 +261,32 @@ export function assertValidRows(rows) {
       throw new Error(`${at}: duplicate id "${row.id}"`);
     }
     seenIds.add(row.id);
+
+    // Route identity: `/{locale}/{slug}/` (KTD4). Reported separately from the
+    // id check because the two are independent — a distinct id does not imply a
+    // distinct page, and the failure is silent at build time.
+    const route = `/${row.locale}/${row.slug}/`;
+    if (seenRoutes.has(route)) {
+      throw new Error(
+        `${at}: duplicate route "${route}" — it is already produced by ${seenRoutes.get(route)}. ` +
+          'Two rows with different ids still collapse into one page, so one qualified row would never be published.',
+      );
+    }
+    seenRoutes.set(route, at);
+
+    // The route is generated from the `[tool × need]` template (R4, KTD4), so
+    // `slug` is `tool_slug` + `need_slug` by construction. A row whose `slug`
+    // drifts from it builds a page at a URL its tool and need no longer imply —
+    // and because hreflang clusters and sibling links are matched on
+    // `tool_slug`, that page silently drops out of the cluster its own key says
+    // it belongs to. Checked here so the template's contract is enforced by the
+    // gate rather than left to the next batch's copy-paste.
+    const expectedSlug = `${row.tool_slug}-${row.need_slug}`;
+    if (row.slug !== expectedSlug) {
+      throw new Error(
+        `${at}: field "slug" must be "${expectedSlug}" (tool_slug + need_slug) for the [tool × need] route (got "${row.slug}")`,
+      );
+    }
 
     /*
      * `affiliate_url` is either a real absolute URL or this row's own

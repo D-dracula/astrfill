@@ -147,6 +147,59 @@ test('duplicate ids fail validation', () => {
   assert.throws(() => assertValidRows([baseRow, { ...baseRow }]), /duplicate id/);
 });
 
+test('two rows producing the same route fail validation (R4/AE1)', () => {
+  // Distinct ids, distinct demand, distinct authored content — one URL. Nothing
+  // in the data catches it: `getStaticPaths` returns both, Astro drops one as a
+  // route conflict with a WARN and exits 0, and the AE1 assertion resolves both
+  // rows to the same file so it passes. A qualified row that never reaches a
+  // page is a page the demand gate promised and the batch does not ship.
+  assert.throws(
+    () =>
+      assertValidRows([
+        baseRow,
+        rowWith({
+          id: 'en-tool-need-second',
+          demand_monthly: 250,
+          title: 'A second page at the same URL',
+          // A different placeholder token, so the failure cannot be mistaken for
+          // the affiliate-url check.
+          affiliate_url: 'PLACEHOLDER-en-tool-need-second',
+        }),
+      ]),
+    /duplicate route "\/en\/tool-alternative\/"/,
+  );
+
+  // The same slug in a different locale is a different page, and must pass:
+  // the route is locale-prefixed (KTD4).
+  assert.equal(
+    assertValidRows([
+      baseRow,
+      rowWith({
+        id: 'es-tool-alternative',
+        locale: 'es',
+        slug: 'tool-alternativa',
+        need: 'alternativa',
+        need_slug: 'alternativa',
+        // Approved rows carry a live URL, not a placeholder token.
+        affiliate_url: 'https://partner.example/aff?to=tool',
+      }),
+    ]),
+    true,
+  );
+});
+
+test('slug must be tool_slug + need_slug so the [tool × need] route holds (R4/KTD4)', () => {
+  // `slug` is what the route is built from, while hreflang clusters and sibling
+  // links are matched on `tool_slug`. A drifted slug builds a page whose URL no
+  // longer implies its own tool and need, outside the cluster its key names.
+  assert.throws(
+    () => assertValidRows([rowWith({ slug: 'tool-alternatives' })]),
+    /field "slug" must be "tool-alternative"/,
+  );
+  // The accepted form passes.
+  assert.equal(assertValidRows([rowWith({ slug: 'tool-alternative' })]), true);
+});
+
 test('a row approved for publishing must carry a real absolute affiliate URL (R8)', () => {
   // The defect this closes: `PLACEHOLDER-<id>` is a non-empty string, so it
   // passed every structural check and then shipped as a clickable sponsored CTA
@@ -226,10 +279,32 @@ test('rankQualified orders by demand descending and is deterministic', () => {
 });
 
 test('selectSampleBatch caps the sample batch and skips excluded rows', () => {
+  // Each fixture is a distinct `[tool × need]` pair, i.e. a distinct route.
+  // Varying only `id`/`demand_monthly` produced three rows that all render
+  // `/en/tool-alternative/` — the shape the route-identity gate now rejects, and
+  // which the build silently collapsed into one page.
   const rows = [
-    rowWith({ id: 'high', demand_monthly: 500 }),
-    rowWith({ id: 'low', demand_monthly: 1 }),
-    rowWith({ id: 'mid', demand_monthly: 200 }),
+    rowWith({
+      id: 'high',
+      demand_monthly: 500,
+      tool_slug: 'tool',
+      slug: 'tool-alternative',
+      affiliate_url: 'https://partner.example/aff?to=tool',
+    }),
+    rowWith({
+      id: 'low',
+      demand_monthly: 1,
+      tool_slug: 'other',
+      slug: 'other-alternative',
+      affiliate_url: 'https://partner.example/aff?to=other',
+    }),
+    rowWith({
+      id: 'mid',
+      demand_monthly: 200,
+      tool_slug: 'third',
+      slug: 'third-alternative',
+      affiliate_url: 'https://partner.example/aff?to=third',
+    }),
   ];
   const batch = selectSampleBatch(rows, 2);
   assert.deepEqual(

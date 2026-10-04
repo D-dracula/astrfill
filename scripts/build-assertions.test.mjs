@@ -339,14 +339,31 @@ test('the affiliate CTA links only to a real URL and no Offer is claimed for a p
         `${sitePath} renders ${sponsored.length} sponsored link(s) while enrollment is ${row.affiliate_enrollment} and no URL exists`,
       );
       // The reader is told why, and the inert CTA says so in the markup too.
+      // The notice distinguishes a refusal from an application in progress, and
+      // the marker matches: `enrollment-rejected` is a refusal, and rendering it
+      // under `enrollment-pending` is how a denied application came to be
+      // described to readers as "activates once the account is approved".
       assert.match(
         html,
-        /data-cta-state="enrollment-pending"/,
+        new RegExp(
+          `data-cta-state="enrollment-${row.affiliate_enrollment === 'rejected' ? 'rejected' : 'pending'}"`,
+        ),
         `${sitePath} has no working affiliate URL but renders a live-looking CTA`,
       );
+      const ui = resolve(row.locale);
       assert.ok(
-        html.includes(resolve(row.locale).enrollmentPending),
-        `${sitePath} does not disclose the pending enrollment`,
+        html.includes(
+          row.affiliate_enrollment === 'rejected' ? ui.enrollmentRejected : ui.enrollmentPending,
+        ),
+        `${sitePath} does not disclose the ${row.affiliate_enrollment} enrollment`,
+      );
+      // And it must not claim the other one: a refusal promising a future
+      // approval is the defect this assertion exists to keep fixed.
+      assert.ok(
+        !html.includes(
+          row.affiliate_enrollment === 'rejected' ? ui.enrollmentPending : ui.enrollmentRejected,
+        ),
+        `${sitePath} is ${row.affiliate_enrollment} but states the other enrollment status`,
       );
     }
 

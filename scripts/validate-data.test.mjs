@@ -11,6 +11,7 @@ import {
   evaluateTable,
   isLiveAffiliateUrl,
   localesWithProgram,
+  placeholderAffiliateUrl,
   qualifyRow,
   rankQualified,
   selectSampleBatch,
@@ -125,6 +126,86 @@ test('language qualification is per locale across rows (R2)', () => {
   const evaluated = evaluateTable(rows);
   assert.equal(evaluated[0].qualified, true);
   assert.equal(evaluated[1].qualified, false);
+});
+
+/** A refused enrollment on a distinct `[tool x need]` pair, so the fixtures
+ * produce real routes — two rows sharing a slug collapse into one page, which
+ * the route-identity gate (correctly) refuses. */
+const rejectedRow = (id, tool) => ({
+  id,
+  tool,
+  tool_slug: tool,
+  slug: `${tool}-alternative`,
+  affiliate_enrollment: 'rejected',
+  affiliate_url: placeholderAffiliateUrl(id),
+});
+
+test('a locale whose every enrollment was rejected is deferred under R2 (AE2)', () => {
+  // The state U4 step 1 exists to produce: the operator applies, the program says
+  // no. `affiliate_program` is still set — the program was found and read — so a
+  // gate that reads only the program claim keeps serving the language. Probe:
+  // flipping every `de` row to `rejected` still built `/de/`, put it in the
+  // sitemap with indexable pages, and told readers the referral link "activates
+  // once the affiliate account is approved" — an approval that had been denied.
+  const allRejected = [
+    // The fixture row is `approved` with a live URL, so a rejection has to
+    // replace both halves of the pair — enrollment status and URL are one
+    // decision, which is exactly what the second test asserts.
+    rowWith({ locale: 'de', ...rejectedRow('de-a', 'alpha') }),
+    rowWith({ locale: 'de', ...rejectedRow('de-b', 'beta') }),
+  ];
+  assert.deepEqual([...localesWithProgram(allRejected)], [], 'a fully rejected locale must not qualify');
+  const evaluated = evaluateTable(allRejected);
+  for (const row of evaluated) {
+    assert.equal(row.qualified, false);
+    assert.match(row.excluded_reason, /no affiliate program/);
+  }
+
+  // One surviving row is enough: R2 is per language, and a refusal on one
+  // application is not a verdict on the next.
+  const partial = [
+    rowWith({ locale: 'de', ...rejectedRow('de-a', 'alpha') }),
+    rowWith({
+      id: 'de-b',
+      locale: 'de',
+      tool: 'Beta',
+      tool_slug: 'beta',
+      slug: 'beta-alternative',
+      affiliate_enrollment: 'pending',
+    }),
+  ];
+  assert.deepEqual([...localesWithProgram(partial)], ['de']);
+
+  // And the refusal is still carried per row, so the page can say what happened.
+  const flags = evaluateTable(partial);
+  assert.equal(flags[0].qualified, true, 'a rejected row in a serving locale still earns its page');
+  assert.equal(flags[0].indexable, true);
+});
+
+test('a rejected row may not hold the live URL it was refused for', () => {
+  // `affiliateLive` in the template keys off the URL alone, so this combination
+  // rendered a working `rel="sponsored"` CTA and an `Offer` node for a program
+  // that pays nothing. Status and URL fitness are one decision.
+  assert.throws(
+    () =>
+      assertValidRows([
+        rowWith({
+          affiliate_enrollment: 'rejected',
+          affiliate_url: 'https://program.example/?ref=1',
+        }),
+      ]),
+    /must not be a live URL when affiliate_enrollment is "rejected"/,
+  );
+  // Its own placeholder token is still fine: an inert CTA with an honest notice.
+  assert.equal(
+    assertValidRows([
+      rowWith({
+        affiliate_enrollment: 'rejected',
+        affiliate_url: placeholderAffiliateUrl('en-tool-need'),
+      }),
+    ]),
+    true,
+  );
 });
 
 test('missing required field fails validation naming the field', () => {

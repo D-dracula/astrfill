@@ -20,6 +20,9 @@
  *   is the row's own recorded `demand_source`.
  * @property {string} cta Affiliate CTA button label.
  * @property {string} enrollmentPending Disclosure shown while affiliate enrollment is pending.
+ * @property {string} enrollmentRejected Disclosure shown when the program *refused* the site's application.
+ *   Deliberately not folded into `enrollmentPending`: that string promises the link will activate once the
+ *   account is approved, which is the opposite of what a rejection means, and both render on the same page shape.
  * @property {string} affiliateDisclosure Statement that the site earns a commission on some outbound
  *   links. R8 monetizes through affiliate links only, and it must say so on the page carrying the
  *   link (see the R8 assertion in scripts/build-assertions.test.mjs).
@@ -64,6 +67,8 @@ const EN = {
     'The prices and features in the shortlist below are read from the sources cited at the bottom of this page.',
   enrollmentPending:
     'Enrollment pending — this referral link activates once the affiliate account is approved.',
+  enrollmentRejected:
+    'The program declined this site’s application, so this page carries no referral link and earns nothing from it.',
   shortlistHeading: 'The shortlist',
   pricingLabel: 'Pricing:',
   bestForLabel: 'Best for:',
@@ -96,8 +101,9 @@ const ES = {
     'Algunos enlaces salientes de esta página son enlaces de afiliado. Si haces clic en uno y compras a través de él, astrfill puede recibir una comisión sin ningún coste adicional para ti. Nunca cambia qué herramienta colocamos en primer lugar.',
   evidenceNote:
     'Los precios y las características de la selección de abajo se leen de las fuentes citadas al final de esta página.',
-  enrollmentPending:
-    'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado.',
+  enrollmentPending: 'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado.',
+  enrollmentRejected:
+    'El programa rechazó la solicitud de este sitio, por lo que esta página no incluye ningún enlace de afiliado y no gana nada con ella.',
   shortlistHeading: 'La selección',
   pricingLabel: 'Precio:',
   bestForLabel: 'Ideal para:',
@@ -130,8 +136,9 @@ const DE = {
     'Einige ausgehende Links auf dieser Seite sind Affiliate-Links. Wenn Sie einen anklicken und darüber etwas kaufen, kann astrfill eine Provision erhalten — für Sie entstehen dadurch keine zusätzlichen Kosten. Das ändert nie, welches Tool wir an erster Stelle platzieren.',
   evidenceNote:
     'Die Preise und Funktionen in der Auswahl unten stammen aus den an der Seite unten aufgeführten Quellen.',
-  enrollmentPending:
-    'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist.',
+  enrollmentPending: 'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist.',
+  enrollmentRejected:
+    'Das Programm hat die Anmeldung dieser Website abgelehnt. Diese Seite enthält daher keinen Affiliate-Link und verdient daran nichts.',
   shortlistHeading: 'Die Auswahl',
   pricingLabel: 'Preis:',
   bestForLabel: 'Ideal für:',

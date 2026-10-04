@@ -135,28 +135,49 @@ const SLUG_PATTERN = /^[a-z0-9-]+$/;
 /**
  /**
   * Which locales have at least one verified affiliate program (R2).
- *
- * Qualification means a program exists and accepts this vertical/language —
- * it does not mean enrollment is complete. Enrollment status is carried
- * separately per row as `affiliate_enrollment`, so a pending enrollment
- * never masquerades as an approved one.
- *
+  *
+  * R2 admits a language only when "an affiliate program accepting that language
+  * exists". `affiliate_program` + a non-empty shortlist establish that a program
+  * was *found*; `affiliate_enrollment` records what happened when the application
+  * was actually submitted, and `rejected` is the program saying no.
+  *
+  * Those were conflated. A locale whose every row had been rejected — the exact
+  * state U4 step 1 exists to produce, when the first application is refused —
+  * still qualified, still emitted a hub, still landed in the sitemap with
+  * indexable pages, and each page told the reader the referral link "activates
+  * once the affiliate account is approved". A refusal had been rendered as an
+  * application still in progress. So a locale now needs at least one row that is
+  * not `rejected`: a rejection is evidence the program does not accept us, and
+  * with nothing else on record the language is deferred under R2/AE2 rather than
+  * published as if it had been accepted.
+  *
+  * A *partially* rejected locale still qualifies — R2 is per language, and one
+  * refusal does not speak for the next application. Per-row status stays where it
+  * belongs: `affiliate_enrollment` on the row, and the page renders a truthful
+  * notice for it.
+  *
  * @param {ToolRow[]} rows
  * @returns {Set<string>}
  */
 export function localesWithProgram(rows) {
-  const set = new Set();
+  // Per locale: does *any* row still claim a verified program whose enrollment is
+  // not a refusal? Only `pending` and `approved` land in `claiming`, so a locale
+  // whose every claiming row was rejected never enters it and is deferred. One
+  // refusal does not revoke a locale whose other rows are still pending or
+  // approved — R2 is per language, not per application.
+  const claiming = new Set();
   for (const row of rows) {
     const hasProgram =
       typeof row.affiliate_program === 'string' && row.affiliate_program.trim() !== '';
     const hasShortlist = Array.isArray(row.affiliate_candidates?.shortlist)
       ? row.affiliate_candidates.shortlist.length > 0
       : false;
-    if (hasProgram && hasShortlist) {
-      set.add(row.locale);
+    if (!hasProgram || !hasShortlist) continue;
+    if (row.affiliate_enrollment !== 'rejected') {
+      claiming.add(row.locale);
     }
   }
-  return set;
+  return claiming;
 }
 
 /**
@@ -301,6 +322,20 @@ export function assertValidRows(rows) {
      *    while silently mislabelling the row. Deriving the token from the id
      *    makes the placeholder self-identifying.
      */
+    /*
+     * A rejected row may not hold a live URL either. `affiliateLive` in the
+     * template is `isLiveAffiliateUrl(affiliate_url)` with no reference to the
+     * enrollment status, so a refused application carrying the URL it was
+     * refused *for* would render a working `rel="sponsored"` CTA and an
+     * `Offer` node for a program that pays us nothing — the site would
+     * monetizing through a link it has been told does not exist. Enrollment
+     * status and the URL's fitness to be rendered are one decision.
+     */
+    if (row.affiliate_enrollment === 'rejected' && isLiveAffiliateUrl(row.affiliate_url)) {
+      throw new Error(
+        `${at}: field "affiliate_url" must not be a live URL when affiliate_enrollment is "rejected" — a refused program pays no commission (got "${row.affiliate_url}")`,
+      );
+    }
     if (row.affiliate_enrollment === 'approved' && !isLiveAffiliateUrl(row.affiliate_url)) {
       throw new Error(
         `${at}: field "affiliate_url" must be an absolute http(s) URL when affiliate_enrollment is "approved" (got "${row.affiliate_url}")`,

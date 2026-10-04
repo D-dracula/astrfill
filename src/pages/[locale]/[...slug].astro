@@ -197,7 +197,13 @@ const localeRowsForHub = data.localePages ?? [];
 // missing from it.
 const ui = resolve(data.locale);
 const language = languageName(data.locale);
-const affiliateLive = !isHub && isLiveAffiliateUrl(data.affiliateUrl);
+// A CTA is live only when the program has actually accepted the site. It used
+// to be `isLiveAffiliateUrl(data.affiliateUrl)` alone, which is why a `rejected`
+// row holding the URL it was refused *for* would have rendered a working
+// `rel="sponsored"` link and an `Offer` node for a program that pays nothing.
+// The gate now refuses that combination (assertValidRows), and this is the
+// rendering half of the same rule.
+const affiliateLive = !isHub && data.enrollment === 'approved' && isLiveAffiliateUrl(data.affiliateUrl);
 const hubCount = localeRowsForHub.length;
 // The plural form comes from the locale's own table. This used to be
 // `plural(hubCount, '', 's')` — an English rule hardcoded in the template — and
@@ -316,13 +322,26 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
           ) : (
             <span
               class="mt-4 inline-block rounded-md border border-dashed border-slate-300 px-4 py-2 text-sm font-semibold text-slate-400"
-              data-cta-state="enrollment-pending"
+              data-cta-state={data.enrollment === 'rejected' ? 'enrollment-rejected' : 'enrollment-pending'}
             >
               {ui.cta}
             </span>
           )}
-          {data.enrollment !== 'approved' && (
-            <p class="mt-3 text-xs text-slate-500">{ui.enrollmentPending}</p>
+          {/*
+            Three enrollment states, three different truths — and the notice is
+            the only place the reader learns which one this page is in. It used
+            to be `data.enrollment !== 'approved'`, so a *refused* application
+            shipped "Enrollment pending — this referral link activates once the
+            affiliate account is approved", promising an approval that had
+            already been denied. A page must not describe a rejection as an
+            application in progress.
+          */}
+          {data.enrollment === 'rejected' ? (
+            <p class="mt-3 text-xs text-slate-500">{ui.enrollmentRejected}</p>
+          ) : (
+            data.enrollment !== 'approved' && (
+              <p class="mt-3 text-xs text-slate-500">{ui.enrollmentPending}</p>
+            )
           )}
           {/*
             R8 monetizes through affiliate links alone, so a page that renders

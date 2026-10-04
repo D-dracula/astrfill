@@ -233,6 +233,143 @@ test('a hub-less locale builds its pages without linking the missing hub', { tim
 });
 
 /**
+ * A locale whose applications were all *refused* must not be served, and its
+ * pages must not describe a refusal as an application in progress.
+ *
+ * This is the state U4 step 1 is most likely to produce: the operator applies
+ * to Typeform or ClickUp and is turned down for lack of traffic. Before this
+ * gate, flipping every `de` row to `rejected` still built `/de/`, listed it in
+ * the sitemap with two indexable pages, and each page told the German reader
+ * "Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das
+ * Affiliate-Konto genehmigt ist" — promising an approval that had already been
+ * denied. Nothing could catch it on the committed table: every row is
+ * `pending`, so the rejected branch had never been built by any test or build.
+ *
+ * A *partially* rejected locale is asserted too, since R2 is per language: the
+ * refusal is per row, and the surviving rows keep their pages and their own
+ * refusal notice.
+ */
+test('a refused enrollment is disclosed as a refusal, not as a pending application (R2/R8/U4 step 1)', { timeout: 300_000 }, async (t) => {
+  const { workdir, astroEntry } = await isolatedProject(t);
+
+  const dataPath = path.join(workdir, 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(dataPath, 'utf8'));
+  // `en` carries several rows, so one refusal can be probed alongside rows that
+  // are still pending. `de` holds a single row and could not express "partly
+  // refused" at all — which is itself why the refusal was invisible until probed.
+  const enRows = rows.filter((row) => row.locale === 'en' && row.demand_monthly >= 10);
+  assert.ok(enRows.length >= 2, 'probe needs at least two qualifying en rows');
+
+  const target = enRows[0];
+  const probe = rows.map((row) =>
+    row.id === target.id ? { ...row, affiliate_enrollment: 'rejected' } : row,
+  );
+  await writeFile(dataPath, `${JSON.stringify(probe, null, 2)}\n`);
+
+  // The locale survives — R2 is per language, and one refusal is not a verdict
+  // on the other rows — and the refusal stays carried on the row itself.
+  const { evaluateTable, localesWithProgram } = await import('./validate-data.mjs');
+  assert.ok(localesWithProgram(probe).has('en'), 'one refusal revoked the whole locale');
+  const flags = evaluateTable(probe).find((row) => row.id === target.id);
+  assert.ok(flags.qualified, 'the refused row lost its page at PAGE_MIN');
+  assert.ok(flags.indexable, 'the refused row lost indexing it still earns on demand');
+
+  const outDir = path.join(workdir, 'dist');
+  const result = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
+
+  const { resolve } = await import('../src/i18n/ui.mjs');
+  const ui = resolve(target.locale);
+
+  // The refused row keeps its page but says what happened, and offers no way to
+  // be misled about a program that pays nothing.
+  const refusedHtml = await readFile(path.join(outDir, target.locale, target.slug, 'index.html'), 'utf8');
+  assert.match(refusedHtml, /data-cta-state="enrollment-rejected"/, 'the refused row is marked pending');
+  assert.ok(refusedHtml.includes(ui.enrollmentRejected), 'the refusal is not disclosed on the page');
+  assert.ok(
+    !refusedHtml.includes(ui.enrollmentPending),
+    'a refused enrollment still promises activation on approval',
+  );
+  assert.doesNotMatch(refusedHtml, /rel="sponsored nofollow"/, 'a refused program still renders a sponsored CTA');
+
+  // Its locale-mates that are still pending are untouched: enrollment is per row.
+  for (const other of enRows.filter((row) => row.id !== target.id)) {
+    const html = await readFile(path.join(outDir, other.locale, other.slug, 'index.html'), 'utf8');
+    assert.match(
+      html,
+      /data-cta-state="enrollment-pending"/,
+      `${other.id} lost its own state to a neighbouring row's refusal`,
+    );
+    assert.ok(html.includes(ui.enrollmentPending), `${other.id} lost its notice`);
+    assert.ok(!html.includes(ui.enrollmentRejected), `${other.id} claims a refusal that was not its own`);
+  }
+
+  // Every other locale is unaffected.
+  for (const locale of ['de', 'es']) {
+    assert.ok(existsSync(path.join(outDir, locale, 'index.html')), `/${locale}/ lost its hub`);
+  }
+});
+
+/**
+ * A locale where *every* enrollment was refused serves nothing at all.
+ *
+ * R2 admits a language only when "an affiliate program accepting that language
+ * exists", and AE2 defers the language otherwise. A refusal is evidence the
+ * program does not accept us, so with no pending or approved row left on record
+ * the locale must drop out: no hub, no sitemap entry, no link from the root
+ * picker. Before this, all-rejected `de` rows produced a fully indexable German
+ * section whose pages promised an approval that had been denied.
+ */
+test('a locale with only refusals is deferred entirely (R2/AE2)', { timeout: 300_000 }, async (t) => {
+  const { workdir, astroEntry } = await isolatedProject(t);
+
+  const dataPath = path.join(workdir, 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(dataPath, 'utf8'));
+  const probe = rows.map((row) =>
+    row.locale === 'de' ? { ...row, affiliate_enrollment: 'rejected' } : row,
+  );
+  await writeFile(dataPath, `${JSON.stringify(probe, null, 2)}\n`);
+
+  // The gate itself must report the deferral, not quietly drop the rows.
+  const { evaluateTable, localesWithProgram, rankQualified } = await import('./validate-data.mjs');
+  assert.ok(
+    !localesWithProgram(probe).has('de'),
+    'a locale whose every enrollment was refused still counts as having a program',
+  );
+  const ranked = rankQualified(evaluateTable(probe));
+  assert.ok(
+    !ranked.some((row) => row.locale === 'de'),
+    'a refused-only locale still ranks qualified rows',
+  );
+
+  const outDir = path.join(workdir, 'dist');
+  const result = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
+
+  // No route, no sitemap entry, no picker link — and nothing in dist/ names /de/.
+  assert.equal(existsSync(path.join(outDir, 'de')), false, 'a refused-only locale still built a /de/ route');
+  const sitemap = await readFile(path.join(outDir, 'sitemap-0.xml'), 'utf8').catch(() => '');
+  assert.ok(!sitemap.includes('/de/'), 'the sitemap still advertises /de/');
+  const rootHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
+  assert.ok(!rootHtml.includes('href="/de/"'), 'the root picker still links /de/');
+  assert.ok(!rootHtml.includes('hreflang="de"'), 'the root picker still advertises de as an alternate');
+
+  // The surviving locales are untouched.
+  for (const locale of ['en', 'es']) {
+    assert.ok(existsSync(path.join(outDir, locale, 'index.html')), `/${locale}/ lost its hub`);
+    assert.ok(sitemap.includes(`/${locale}/`), `the sitemap dropped /${locale}/`);
+  }
+});
+
+/**
  * U4 step 1 turns every row's placeholder into a real tracking URL and flips
  * `affiliate_enrollment` to `approved`. That state is the site's *purpose* — R8
  * monetizes through affiliate links alone, R9's success criterion is the first

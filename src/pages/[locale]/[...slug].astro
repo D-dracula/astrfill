@@ -97,8 +97,14 @@ export async function getStaticPaths() {
         }));
 
       // Cross-locale pages serving the same tool carry hreflang alternates.
+      //
+      // Only *indexable* pages may be named as alternates (KTD8/Google's hreflang
+      // rules): `/en/granola-alternative/` is indexable at demand 5400 while
+      // `/es/granola-alternativa/` is noindex at 40, so naming the Spanish URL
+      // pointed a live page at one Google is told to drop — and that page's own
+      // tag pointed back, forming a cluster containing a noindex URL.
       const alternates = qualified
-        .filter((other) => other.tool_slug === row.tool_slug)
+        .filter((other) => other.tool_slug === row.tool_slug && other.indexable)
         .map((other) => ({ locale: other.locale, href: `/${other.locale}/${other.slug}/` }));
 
       routes.push({

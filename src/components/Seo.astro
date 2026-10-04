@@ -108,14 +108,32 @@ const jsonLd = {
   indexable ? null : <meta name="robots" content="noindex, follow" />
 }
 <link rel="canonical" href={canonical} />
-{alternates.map((alt) => <link rel="alternate" hreflang={alt.locale} href={new URL(alt.href, site).href} />)}
 {/*
-  `x-default` is the fallback for every locale with no matching alternate, so
-  it must be the same URL across the whole cluster. It used to be this page's
-  own canonical, which gave `/en/granola-alternative/`, `/es/granola-alternativa/`
-  and `/es/` three different x-defaults for one content set — the shape Google
-  rejects, which voids the cluster's hreflang signals. The root language picker
-  is the honest fallback: it is the one URL that genuinely links every locale.
+  A noindex page must not advertise hreflang: the annotation asks Google to treat
+  these URLs as language variants of one another, while the same page asks Google
+  not to index it. `/es/granola-alternativa/` (demand 40, noindex) was pointing at
+  `/en/granola-alternative/` (demand 5400, indexable) and being pointed at in
+  return. Google ignores hreflang on excluded URLs and the annotation can void
+  the signals for the indexable page in the same cluster, so a noindex page ships
+  canonical only — KTD8's crawl-budget split applied to the tags themselves.
 */}
-<link rel="alternate" hreflang="x-default" href={new URL(xDefaultPath, site).href} />
+{
+  indexable
+    ? [
+        ...alternates.map((alt) => (
+          <link rel="alternate" hreflang={alt.locale} href={new URL(alt.href, site).href} />
+        )),
+        /*
+          `x-default` is the fallback for every locale with no matching alternate,
+          so it must be the same URL across the whole cluster. It used to be this
+          page's own canonical, which gave `/en/granola-alternative/`,
+          `/es/granola-alternativa/` and `/es/` three different x-defaults for one
+          content set — the shape Google rejects, which voids the cluster's hreflang
+          signals. The root language picker is the honest fallback: it is the one
+          URL that genuinely links every locale.
+        */
+        <link rel="alternate" hreflang="x-default" href={new URL(xDefaultPath, site).href} />,
+      ]
+    : null
+}
 <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

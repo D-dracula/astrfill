@@ -103,13 +103,24 @@ test('indexable rows are in the sitemap and carry no noindex meta', async () => 
   }
 });
 
-test('shared pages carry hreflang alternates for each locale serving them', async () => {
+/**
+ * Group rows by tool, then by indexability: a hreflang cluster is a set of
+ * URLs Google is told to treat as language variants of one another, so it may
+ * only contain URLs Google is told to index. Naming a noindex URL in the set —
+ * or letting a noindex URL advertise one — asks for two contradictory things on
+ * the same page and voids the cluster's signals (KTD8).
+ */
+function clustersByTool(rows) {
   const byTool = new Map();
-  for (const row of qualifiedRows) {
+  for (const row of rows) {
     byTool.set(row.tool_slug, [...(byTool.get(row.tool_slug) ?? []), row]);
   }
-  const shared = [...byTool.values()].filter((group) => group.length > 1);
-  assert.ok(shared.length > 0, 'table must contain a tool served in more than one locale');
+  return [...byTool.values()];
+}
+
+test('shared pages carry hreflang alternates for each locale serving them', async () => {
+  const shared = clustersByTool(indexableRows).filter((group) => group.length > 1);
+  assert.ok(shared.length > 0, 'table must contain a tool indexable in more than one locale');
 
   for (const group of shared) {
     for (const row of group) {
@@ -132,6 +143,38 @@ test('shared pages carry hreflang alternates for each locale serving them', asyn
       );
     }
   }
+});
+
+test('noindex pages are excluded from every hreflang cluster', async () => {
+  // The reverse half of the rule above. `/es/granola-alternativa/` (demand 40,
+  // noindex) was advertising hreflang at `/en/granola-alternative/` (demand
+  // 5400, indexable) while being advertised back, so both sides of the
+  // relationship were wrong. Google ignores hreflang on excluded URLs, and the
+  // annotation can cost the indexable page its own signals.
+  const indexableUrls = new Set(indexableRows.map((row) => `${SITE_URL}/${row.locale}/${row.slug}/`));
+
+  for (const row of noindexRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    assert.doesNotMatch(
+      html,
+      /rel="alternate" hreflang=/,
+      `${sitePath} is noindex but still advertises hreflang`,
+    );
+    // Belt and braces: even if the tag were reintroduced, no indexable page may
+    // name a noindex URL as its alternate.
+    for (const other of clustersByTool(qualifiedRows).find((g) => g.some((r) => r.id === row.id)) ?? []) {
+      if (!other.indexable) continue;
+      const otherHtml = await readFile(fileFor(`/${other.locale}/${other.slug}/`), 'utf8');
+      assert.ok(
+        !otherHtml.includes(`${SITE_URL}${sitePath}"`),
+        `/${other.locale}/${other.slug}/ names the noindex ${sitePath} as an alternate`,
+      );
+    }
+  }
+
+  // Sanity: the set of indexable rows is what clusters are drawn from.
+  assert.ok(indexableUrls.size > 0);
 });
 
 test('every internal hub and sibling link resolves to a file in dist/', async () => {

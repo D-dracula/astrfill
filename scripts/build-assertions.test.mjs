@@ -10,7 +10,7 @@ import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch } f
 // SITE_URL env var at deploy time. It is imported for the agreement check with
 // the origin read back out of dist/, so no second copy of the domain can exist.
 import { SITE_URL as astroConfigSiteUrl } from '../astro.config.mjs';
-import { ENGLISH_UI, fill, languageName, missingLocales, resolve } from '../src/i18n/ui.mjs';
+import { ENGLISH_UI, fill, languageName, missingLocales, resolve, supportedLocales } from '../src/i18n/ui.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -1004,5 +1004,48 @@ test('the internal link graph is navigable from the root', async () => {
   for (const locale of new Set(indexableRows.map((row) => row.locale))) {
     const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');
     assert.match(hubHtml, /href="\/"/, `/${locale}/ does not link back to the root index`);
+  }
+});
+test('every page that can monetize discloses it in its own language (R8)', async () => {
+  // R8 monetizes through affiliate links alone, and a page carrying a
+  // `rel="sponsored"` link without saying so is an undisclosed commercial
+  // relationship: the FTC's "clear and conspicuous" rule and the EU's
+  // consumer-law expectation both require the disclosure on the page where
+  // the link sits, not only on a site-wide policy page. The repo's own
+  // research makes this concrete — docs/affiliate-shortlist.md records
+  // Kinsta's published rejection criterion "Websites without an affiliate
+  // disclosure", which would reject this site at enrollment.
+  //
+  // The root index carried a sentence about affiliate links, but the pages
+  // that actually render the CTA did not: `/en/slack-alternative/` said
+  // nothing about why the button existed while its "Enrollment pending" note
+  // explained the tracking link. Once a real affiliate_url lands, that page
+  // would be a monetized page with no disclosure on it.
+  for (const row of qualifiedRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    assert.ok(
+      html.includes(resolve(row.locale).affiliateDisclosure),
+      `${sitePath} renders no affiliate disclosure in ${row.locale}`,
+    );
+  }
+
+  // Hubs are indexable and sit in the sitemap, so they are landing pages too.
+  for (const locale of new Set(qualifiedRows.map((row) => row.locale))) {
+    const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');
+    assert.ok(
+      hubHtml.includes(resolve(locale).affiliateDisclosure),
+      `/${locale}/ renders no affiliate disclosure in ${locale}`,
+    );
+  }
+
+  // And no locale may ship the English sentence verbatim on a non-English page.
+  const english = ENGLISH_UI.affiliateDisclosure;
+  for (const locale of supportedLocales().filter((code) => code !== 'en')) {
+    assert.notEqual(
+      resolve(locale).affiliateDisclosure,
+      english,
+      `${locale} reuses the English affiliate disclosure (KD5)`,
+    );
   }
 });

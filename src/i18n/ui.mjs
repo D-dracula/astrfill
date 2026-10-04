@@ -20,6 +20,9 @@
  *   is the row's own recorded `demand_source`.
  * @property {string} cta Affiliate CTA button label.
  * @property {string} enrollmentPending Disclosure shown while affiliate enrollment is pending.
+ * @property {string} affiliateDisclosure Statement that the site earns a commission on some outbound
+ *   links. R8 monetizes through affiliate links only, and it must say so on the page carrying the
+ *   link (see the R8 assertion in scripts/build-assertions.test.mjs).
  * @property {string} shortlistHeading Section heading for the picks list.
  * @property {string} pricingLabel
  * @property {string} bestForLabel
@@ -46,6 +49,8 @@ const EN = {
   demandHeading: 'Verified demand',
   demandSentence: '{n} searches per month for this query. Source: {source}.',
   cta: 'See the top pick',
+  affiliateDisclosure:
+    'Some outbound links on this page are affiliate links. If you click one and buy through it, astrfill may earn a commission at no extra cost to you. It never changes which tool we rank first, and the prices and features above come from the sources cited at the bottom of this page.',
   enrollmentPending:
     'Enrollment pending — this referral link activates once the affiliate account is approved. Prices and features above are cited from the sources listed below.',
   shortlistHeading: 'The shortlist',
@@ -75,6 +80,8 @@ const ES = {
   demandSentence:
     '{n} búsquedas al mes para esta consulta. Fuente: {source}.',
   cta: 'Ver la mejor opción',
+  affiliateDisclosure:
+    'Algunos enlaces salientes de esta página son enlaces de afiliado. Si haces clic en uno y compras a través de él, astrfill puede recibir una comisión sin ningún coste adicional para ti. Nunca cambia qué herramienta colocamos en primer lugar, y los precios y las características anteriores provienen de las fuentes citadas al final de esta página.',
   enrollmentPending:
     'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado. Los precios y las características anteriores están citados de las fuentes indicadas abajo.',
   shortlistHeading: 'La selección',
@@ -104,6 +111,8 @@ const DE = {
   demandSentence:
     '{n} Suchanfragen pro Monat für diese Abfrage. Quelle: {source}.',
   cta: 'Top-Empfehlung ansehen',
+  affiliateDisclosure:
+    'Einige ausgehende Links auf dieser Seite sind Affiliate-Links. Wenn Sie einen anklicken und darüber etwas kaufen, kann astrfill eine Provision erhalten — für Sie entstehen dadurch keine zusätzlichen Kosten. Das ändert nie, welches Tool wir an erster Stelle platzieren, und die Preise und Funktionen oben stammen aus den unten aufgeführten Quellen.',
   enrollmentPending:
     'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist. Preise und Funktionen oben stammen aus den unten genannten Quellen.',
   shortlistHeading: 'Die Auswahl',

@@ -964,6 +964,24 @@ test('every hub string takes its plural from the locale table (KD5)', async () =
   }
 });
 
+test('every page states its own recorded demand source (R1/KTD7)', async () => {
+  // KTD7 requires each `demand_monthly` to carry the source it came from, and the
+  // table records one per row. The demand sentence instead named "Google Keyword
+  // Planner (free tier)" from the locale string, so a row sourced any other way —
+  // the R7 scaling gate's synthetic row already is — would ship a page asserting
+  // evidence it does not have. The page must render its row's own `demand_source`.
+  for (const row of qualifiedRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = normalize(await readFile(fileFor(sitePath), 'utf8'));
+    assert.ok(
+      html.includes(normalize(row.demand_source)),
+      `${sitePath} does not state its recorded demand_source ("${row.demand_source}")`,
+    );
+    // And the placeholder must be filled, not leaked to a reader.
+    assert.doesNotMatch(html, /\{source\}/, `${sitePath} renders an unfilled {source}`);
+  }
+});
+
 test('the internal link graph is navigable from the root', async () => {
   // Every indexable URL must be within two clicks of `/`: `/` → hub → page.
   // Breadcrumbs and sibling links already carry the hub→page leg; this asserts

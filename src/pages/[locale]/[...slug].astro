@@ -23,6 +23,7 @@ interface PageData {
   description?: string;
   affiliateUrl?: string;
   demandMonthly?: number;
+  demandSource?: string;
   indexable?: boolean;
   enrollment?: 'pending' | 'approved' | 'rejected';
   content?: PageContent;
@@ -118,6 +119,7 @@ export async function getStaticPaths() {
           description: row.description,
           affiliateUrl: row.affiliate_url,
           demandMonthly: row.demand_monthly,
+          demandSource: row.demand_source,
           indexable: row.indexable,
           enrollment: row.affiliate_enrollment,
           content: row.content,
@@ -227,7 +229,14 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
             {ui.demandHeading}
           </h2>
           <p class="mt-2 text-slate-700">
-            {fill(ui.demandSentence, { n: formatNumber(data.demandMonthly ?? 0, data.locale) })}
+            {fill(ui.demandSentence, {
+              n: formatNumber(data.demandMonthly ?? 0, data.locale),
+              // The row's own recorded source, not a tool name baked into the
+              // template: KTD7 requires each demand value to carry the source it
+              // came from, and a page that names the wrong tool is a page making
+              // an unverified claim about its own evidence.
+              source: data.demandSource ?? 'unrecorded',
+            })}
           </p>
           {/*
             R8 requires an affiliate link, but a link to a URL that does not

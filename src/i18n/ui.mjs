@@ -16,7 +16,8 @@
  * @typedef {object} UiStrings
  * @property {string} home Breadcrumb and nav label for the root index.
  * @property {string} demandHeading Section heading above the demand evidence.
- * @property {string} demandSentence `{n}` is the monthly search volume.
+ * @property {string} demandSentence `{n}` is the monthly search volume, `{source}`
+ *   is the row's own recorded `demand_source`.
  * @property {string} cta Affiliate CTA button label.
  * @property {string} enrollmentPending Disclosure shown while affiliate enrollment is pending.
  * @property {string} shortlistHeading Section heading for the picks list.
@@ -43,7 +44,7 @@
 const EN = {
   home: 'Home',
   demandHeading: 'Verified demand',
-  demandSentence: '{n} searches per month for this query. Source: Google Keyword Planner (free tier).',
+  demandSentence: '{n} searches per month for this query. Source: {source}.',
   cta: 'See the top pick',
   enrollmentPending:
     'Enrollment pending — this referral link activates once the affiliate account is approved. Prices and features above are cited from the sources listed below.',
@@ -72,7 +73,7 @@ const ES = {
   home: 'Inicio',
   demandHeading: 'Demanda verificada',
   demandSentence:
-    '{n} búsquedas al mes para esta consulta. Fuente: Google Keyword Planner (nivel gratuito).',
+    '{n} búsquedas al mes para esta consulta. Fuente: {source}.',
   cta: 'Ver la mejor opción',
   enrollmentPending:
     'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado. Los precios y las características anteriores están citados de las fuentes indicadas abajo.',
@@ -101,7 +102,7 @@ const DE = {
   home: 'Startseite',
   demandHeading: 'Verifizierte Nachfrage',
   demandSentence:
-    '{n} Suchanfragen pro Monat für diese Abfrage. Quelle: Google Keyword Planner (kostenlose Stufe).',
+    '{n} Suchanfragen pro Monat für diese Abfrage. Quelle: {source}.',
   cta: 'Top-Empfehlung ansehen',
   enrollmentPending:
     'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist. Preise und Funktionen oben stammen aus den unten genannten Quellen.',

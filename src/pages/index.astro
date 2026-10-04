@@ -16,6 +16,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Seo from '../components/Seo.astro';
 import { evaluateTable, rankQualified } from '../../scripts/validate-data.mjs';
+import { languageName } from '../i18n/ui.mjs';
 
 const entries = await getCollection('tools');
 const qualified = rankQualified(evaluateTable(entries.map((entry) => entry.data)));
@@ -40,6 +41,10 @@ const languageWord = locales.length === 1 ? 'language' : 'languages';
  */
 const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageNames = locales.map(([locale]) => displayNames.of(locale) ?? locale.toUpperCase());
+// The picker links are labelled with the language's endonym ("Deutsch", not
+// "DE"): a reader who cannot read the English page can still find their own
+// locale on the one page that is English by design.
+const endonyms = new Map(locales.map(([locale]) => [locale, languageName(locale)]));
 const languageList =
   languageNames.length === 0
     ? ''
@@ -84,7 +89,7 @@ const siteTitle = 'astrfill — tool alternatives, compared by verified search d
           locales.map(([locale, rows]) => (
             <li>
               <a class="text-lg underline hover:text-slate-900" href={`/${locale}/`}>
-                {locale.toUpperCase()}
+                {endonyms.get(locale) ?? locale.toUpperCase()}
               </a>
               <span class="ml-2 text-sm text-slate-500">
                 {rows.length} comparison{rows.length === 1 ? '' : 's'}

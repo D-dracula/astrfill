@@ -10,6 +10,7 @@ import { evaluateTable, rankQualified, selectSampleBatch } from './validate-data
 // SITE_URL env var at deploy time. Importing it here keeps the assertions from
 // asserting against a second hardcoded copy of the domain.
 import { SITE_URL } from '../astro.config.mjs';
+import { ENGLISH_UI, fill, missingLocales, resolve } from '../src/i18n/ui.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
@@ -279,7 +280,11 @@ test('affiliate enrollment status is tracked and no page ships an unlabelled pla
   if (pending.length > 0) {
     for (const row of pending) {
       const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
-      assert.match(html, /Enrollment pending/, `pending enrollment not disclosed on /${row.locale}/${row.slug}/`);
+      const ui = resolve(row.locale);
+      assert.ok(
+        html.includes(ui.enrollmentPending),
+        `pending enrollment not disclosed in ${row.locale} on /${row.locale}/${row.slug}/`,
+      );
     }
   }
 });
@@ -427,6 +432,168 @@ test('the root index description names every serving language (R3/R7)', async ()
   for (const locale of serving) {
     const name = displayNames.of(locale) ?? locale.toUpperCase();
     assert.ok(text.includes(name), `root description omits the ${locale} language (${name})`);
+  }
+});
+
+/**
+ * Chrome strings that used to be hardcoded English in `[locale]/[...slug].astro`.
+ * A `lang="de"` page shipped "Verified demand" and "The shortlist", so the
+ * multilingual targeting R2/KD5 pays for was undone by the template around the
+ * authored content. Listed explicitly rather than derived from `resolve('en')`
+ * so a rewrite of the English copy cannot quietly shrink this check.
+ */
+/**
+ * Chrome strings rendered on a product page. `hubElsewhereHeading` and
+ * `allLanguages` are deliberately absent: they belong to the hub branch, and
+ * asserting them here would demand markup a product page does not have.
+ */
+const PAGE_CHROME_KEYS = [
+  'demandHeading',
+  'shortlistHeading',
+  'bestForLabel',
+  'cta',
+  'enrollmentPending',
+  'relatedHeading',
+  'pricingLabel',
+  'questionsHeading',
+  'sourcesHeading',
+];
+
+/** Chrome strings rendered on a locale hub. */
+const HUB_CHROME_KEYS = ['hubElsewhereHeading', 'allLanguages'];
+
+test('every serving locale has its own UI chrome (KD5/R2)', () => {
+  // The gate admits a locale on demand + affiliate program. It cannot know
+  // whether that locale's chrome is translated, so without this a batch could
+  // qualify French and ship English headings on a French URL.
+  const serving = [...new Set(qualifiedRows.map((row) => row.locale))].sort();
+  const missing = missingLocales(serving);
+  assert.deepEqual(
+    missing,
+    [],
+    `serving locales with no UI chrome in src/i18n/ui.mjs: ${missing.join(', ')}`,
+  );
+
+  // Having a table is not the same as having translated it: `resolve()` falls
+  // back to English, so a locale whose table was copy-pasted from the English
+  // one would build and pass every chrome assertion while shipping English on a
+  // localized URL. Compare against the English table and name the first string
+  // that is still untranslated.
+  for (const locale of serving) {
+    if (locale === 'en') continue;
+    const ui = resolve(locale);
+    const untranslated = [...PAGE_CHROME_KEYS, ...HUB_CHROME_KEYS].filter(
+      (key) => ui[key] === ENGLISH_UI[key],
+    );
+    assert.deepEqual(
+      untranslated,
+      [],
+      `${locale} UI chrome still carries the English string for: ${untranslated.join(', ')}`,
+    );
+  }
+});
+
+test('a non-English page ships no English UI chrome (KD5/R2)', async () => {
+  for (const row of qualifiedRows) {
+    if (row.locale === 'en') continue;
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    // Authored editorial content quotes vendor pricing, which legitimately
+    // contains English product names and phrases, so this asserts only the
+    // template chrome. The check is positive — the page must contain *this
+    // locale's own* copy of every chrome string — rather than "must not contain
+    // English", which cannot distinguish an untranslated locale from a locale
+    // whose words are loanwords, and which silently passes when the locale table
+    // itself was copied from English. Positive membership catches both: the
+    // original hardcoded template and a regressed locale table.
+    const ui = resolve(row.locale);
+    const rendered = normalize(html);
+    for (const key of PAGE_CHROME_KEYS) {
+      assert.ok(
+        rendered.includes(normalize(ui[key])),
+        `${sitePath} is lang="${row.locale}" but does not render its own ${key} ("${ui[key]}")`,
+      );
+    }
+  }
+});
+
+test('each locale hub is written in its own language (KD5/R2)', async () => {
+  // The hubs are the only navigational surface a non-English reader lands on,
+  // and they were pure English scaffolding ("All 1 de tool comparison on
+  // astrfill"). Each must render its own locale's title, count line and
+  // cross-locale labels — endonyms, not bare locale codes.
+  const byLocale = new Map();
+  for (const row of qualifiedRows) {
+    byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
+  }
+
+  for (const [locale, localeRows] of byLocale) {
+    // `readFile` resolves to a Buffer, whose `.slice(start, end)` overload the
+    // type checker flags as deprecated; normalize to text once.
+    const html = (await readFile(fileFor(`/${locale}/`), 'utf8')).toString();
+    const ui = resolve(locale);
+    const endonym = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
+
+    assert.match(html, /<html lang="[a-z-]+"/, `/${locale}/ declares no lang attribute`);
+
+    // The hub renders its own chrome, not the product page's.
+    const rendered = normalize(html);
+    for (const key of HUB_CHROME_KEYS) {
+      assert.ok(
+        rendered.includes(normalize(ui[key])),
+        `/${locale}/ does not render its own ${key} ("${ui[key]}")`,
+      );
+    }
+
+    // A locale string whose placeholder name does not match the one the
+    // template fills ships the raw "{suffix}" to a reader — it rendered
+    // "1 Vergleich{e}" once already, and a test that rebuilt the expected value
+    // with the same wrong name could not see it. Assert on the built page.
+    const mainStart = html.indexOf('<main');
+    const body = normalize(html.slice(mainStart, html.indexOf('</main>')));
+    const leftover = body.match(/\{\w+\}/);
+    assert.equal(
+      leftover,
+      null,
+      `/${locale}/ renders an unfilled placeholder in its body: ${leftover?.[0]}`,
+    );
+    assert.ok(
+      normalize(html).includes(normalize(ui.hubTitle.replace('{language}', endonym))),
+      `/${locale}/ does not render its own title "${ui.hubTitle}"`,
+    );
+    assert.ok(
+      normalize(html).includes(
+        normalize(
+          ui.hubCountLine
+            .replace('{count}', String(localeRows.length))
+            .replace(
+              '{suffix}',
+              localeRows.length === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many,
+            ),
+        ),
+      ),
+      `/${locale}/ does not render its own count line`,
+    );
+
+    // Sibling hubs are labelled with each target language's endonym ("Deutsch",
+    // "español"), not a bare code: a reader looking for their own language scans
+    // for it in its own script. The link text is this page's own locale, the
+    // language named is the target's.
+    for (const [other] of byLocale) {
+      if (other === locale) continue;
+      const otherEndonym = new Intl.DisplayNames([other], { type: 'language' }).of(other) ?? other;
+      assert.ok(
+        normalize(html).includes(normalize(fill(ui.allLocaleComparisons, { language: otherEndonym }))),
+        `/${locale}/ does not link ${other} as "${otherEndonym}"`,
+      );
+    }
+
+    // A bare uppercase code is what the old scaffolding rendered; a hub that
+    // still shows one is an untranslated link label.
+    assert.ok(
+      !/>\s*(DE|ES|EN)\s*</.test(html),
+      `/${locale}/ still labels its own nav with a bare locale code`,
+    );
   }
 });
 

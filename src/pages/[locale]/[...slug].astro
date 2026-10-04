@@ -12,6 +12,7 @@ import Breadcrumb from '../../components/Breadcrumb.astro';
 import RelatedLinks from '../../components/RelatedLinks.astro';
 import Seo from '../../components/Seo.astro';
 import { evaluateTable, rankQualified } from '../../../scripts/validate-data.mjs';
+import { fill, formatNumber, languageName, resolve } from '../../i18n/ui.mjs';
 
 interface PageData {
   kind: 'page' | 'hub';
@@ -138,10 +139,22 @@ const isHub = data.kind === 'hub';
 const canonicalPath = isHub ? `/${data.locale}/` : `/${data.locale}/${data.slug}/`;
 const hubPath = `/${data.locale}/`;
 const localeRowsForHub = data.localePages ?? [];
-const hubLabel = `${data.locale.toUpperCase()} comparisons`;
-const hubTitle = `${data.locale.toUpperCase()} tool alternatives, compared on evidence`;
+// UI chrome for this page's locale (KD5, R2). A `lang="de"` page whose
+// headings said "Verified demand" was English on a German URL; `src/i18n/ui.ts`
+// holds the strings and the build assertions fail if a serving locale is
+// missing from it.
+const ui = resolve(data.locale);
+const language = languageName(data.locale);
+const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 const hubCount = localeRowsForHub.length;
-const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount === 1 ? '' : 's'} on astrfill. Every page here cleared a verified search-demand check, with pricing read from the vendors' own pages.`;
+const hubPlural = plural(hubCount, '', 's');
+const hubLabel = fill(ui.allLocaleComparisons, { language });
+const hubTitle = fill(ui.hubTitle, { language });
+const hubDescription = fill(ui.hubDescription, { count: hubCount, language, suffix: hubPlural });
+const hubCountLine = fill(ui.hubCountLine, {
+  count: hubCount,
+  suffix: hubCount === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many,
+});
 
 ---
 
@@ -154,8 +167,8 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
       locale={data.locale}
       indexable={data.indexable ?? false}
       breadcrumb={[
-        { name: 'Home', path: '/' },
-        { name: data.locale.toUpperCase(), path: hubPath },
+        { name: ui.home, path: '/' },
+        { name: language, path: hubPath },
         { name: data.title!, path: canonicalPath },
       ]}
       affiliateUrl={data.affiliateUrl!}
@@ -172,7 +185,7 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
       locale={data.locale}
       indexable={true}
       breadcrumb={[
-        { name: 'Home', path: '/' },
+        { name: ui.home, path: '/' },
         { name: hubLabel, path: hubPath },
       ]}
       alternates={data.hubAlternates ?? []}
@@ -183,38 +196,34 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
     {!isHub && (
       <Breadcrumb
         crumbs={[
-          { name: 'Home', path: '/' },
-          { name: data.locale.toUpperCase(), path: hubPath },
+          { name: ui.home, path: '/' },
+          { name: language, path: hubPath },
           { name: data.title!, path: canonicalPath },
         ]}
       />
     )}
 
-    <h1 class="mt-6 text-3xl font-bold">{data.title ?? `${data.locale.toUpperCase()} comparisons`}</h1>
+    <h1 class="mt-6 text-3xl font-bold">{data.title ?? hubTitle}</h1>
     {!isHub && <p class="mt-4 text-slate-600">{data.description}</p>}
 
     {
       !isHub && (
         <section class="mt-8 rounded-lg border border-slate-200 p-5">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
-            Verified demand
+            {ui.demandHeading}
           </h2>
           <p class="mt-2 text-slate-700">
-            {data.demandMonthly?.toLocaleString('en-US')} searches per month for this query. Source:{' '}
-            Google Keyword Planner (free tier).
+            {fill(ui.demandSentence, { n: formatNumber(data.demandMonthly ?? 0, data.locale) })}
           </p>
           <a
             class="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
             href={data.affiliateUrl}
             rel="sponsored nofollow"
           >
-            See the top pick
+            {ui.cta}
           </a>
           {data.enrollment === 'pending' && (
-            <p class="mt-3 text-xs text-slate-500">
-              Enrollment pending — this referral link activates once the affiliate account is
-              approved. Prices and features above are cited from the sources listed below.
-            </p>
+            <p class="mt-3 text-xs text-slate-500">{ui.enrollmentPending}</p>
           )}
         </section>
       )
@@ -226,7 +235,7 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
           <p class="mt-6 text-slate-700">{data.content.intro}</p>
 
           <section class="mt-10">
-            <h2 class="text-2xl font-semibold">The shortlist</h2>
+            <h2 class="text-2xl font-semibold">{ui.shortlistHeading}</h2>
             <ol class="mt-4 grid gap-5">
               {data.content.picks.map((pick, index) => (
                 <li class="rounded-lg border border-slate-200 p-5">
@@ -234,17 +243,17 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
                     <span class="text-slate-400">{index + 1}.</span> {pick.name}
                   </h3>
                   <p class="mt-2 text-slate-700">
-                    <span class="font-medium">Pricing:</span> {pick.pricing}
+                    <span class="font-medium">{ui.pricingLabel}</span> {pick.pricing}
                   </p>
                   <p class="mt-1 text-slate-700">
-                    <span class="font-medium">Best for:</span> {pick.best_for}
+                    <span class="font-medium">{ui.bestForLabel}</span> {pick.best_for}
                   </p>
                   <a
                     class="mt-3 inline-block text-sm underline hover:text-slate-900"
                     href={pick.url}
                     rel="nofollow noopener"
                   >
-                    {pick.name} official site
+                    {fill(ui.officialSite, { name: pick.name })}
                   </a>
                 </li>
               ))}
@@ -252,7 +261,7 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
           </section>
 
           <section class="mt-10">
-            <h2 class="text-2xl font-semibold">Questions</h2>
+            <h2 class="text-2xl font-semibold">{ui.questionsHeading}</h2>
             <dl class="mt-4 grid gap-5">
               {data.content.faq.map((item) => (
                 <div>
@@ -264,7 +273,9 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
           </section>
 
           <section class="mt-10">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Sources</h2>
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              {ui.sourcesHeading}
+            </h2>
             <ul class="mt-3 grid gap-1 text-sm">
               {data.content.sources.map((source) => (
                 <li>
@@ -283,10 +294,7 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
     {
       isHub && (
         <>
-          <p class="mt-4 text-sm text-slate-500">
-            {hubCount} comparison{hubCount === 1 ? '' : 's'} in this language. Every one cleared a
-            verified search-demand check before it was published.
-          </p>
+          <p class="mt-4 text-sm text-slate-500">{hubCountLine}</p>
           <ul class="mt-8 grid gap-3">
             {localeRowsForHub.map((row: { title: string; path: string }) => (
               <li>
@@ -299,18 +307,18 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
 
           <nav aria-label="Related pages" class="mt-10">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Elsewhere on astrfill
+              {ui.hubElsewhereHeading}
             </h2>
             <ul class="mt-3 grid gap-2 sm:grid-cols-2">
               <li>
-                <a class="underline hover:text-slate-900" href="/">All languages</a>
+                <a class="underline hover:text-slate-900" href="/">{ui.allLanguages}</a>
               </li>
               {(data.hubAlternates ?? [])
                 .filter((other: { locale: string }) => other.locale !== data.locale)
                 .map((other: { locale: string; href: string }) => (
                   <li>
                     <a class="underline hover:text-slate-900" href={other.href}>
-                      All {other.locale.toUpperCase()} comparisons
+                      {fill(ui.allLocaleComparisons, { language: languageName(other.locale) })}
                     </a>
                   </li>
                 ))}
@@ -321,11 +329,7 @@ const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount
     }
 
     {!isHub && (
-      <RelatedLinks
-        hubPath={hubPath}
-        hubLabel={`All ${data.locale.toUpperCase()} comparisons`}
-        siblings={data.siblings ?? []}
-      />
+      <RelatedLinks hubPath={hubPath} hubLabel={hubLabel} heading={ui.relatedHeading} siblings={data.siblings ?? []} />
     )}
   </main>
 </BaseLayout>

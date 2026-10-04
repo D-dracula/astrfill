@@ -1231,6 +1231,52 @@ test('authored content carries no writing artifacts (R5)', async () => {
   assert.ok(checked >= 20, `expected a substantial prose sweep, checked ${checked} strings`);
 });
 
+test('no indexable page is a stub: it is a comparison with cited prices (R5)', async () => {
+  // The gate made authored content a precondition for indexing, but the gate is
+  // a decision, not evidence: this asserts against the built artifact. Every
+  // URL the sitemap advertises must render a shortlist with pricing, a FAQ and
+  // sources. A page whose whole body was a title, a demand sentence and an
+  // affiliate disclosure was indexable here until R5 was folded into `indexable`.
+  const urls = await sitemapUrls();
+  assert.ok(urls.length > 0, 'sitemap is empty, so nothing is being advertised');
+
+  for (const row of indexableRows) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    assert.ok(urls.includes(`${SITE_URL}${sitePath}`), `${sitePath} is indexable but not in the sitemap`);
+
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    assert.ok(row.content, `${row.id} is indexable without authored content`);
+
+    // Prices must be on the page, not merely claimed to be.
+    for (const pick of row.content.picks) {
+      assert.ok(
+        normalize(html).includes(normalize(pick.pricing)),
+        `${sitePath} is in the sitemap but does not render the pricing for ${pick.name}`,
+      );
+    }
+    for (const item of row.content.faq) {
+      assert.ok(
+        normalize(html).includes(normalize(item.q)),
+        `${sitePath} is in the sitemap but does not render its FAQ`,
+      );
+    }
+    assert.ok(
+      normalize(html).includes(normalize(resolve(row.locale).sourcesHeading)),
+      `${sitePath} is in the sitemap but renders no sources section`,
+    );
+
+    // And it must be more than the boilerplate: a comparison is longer than a
+    // title, a demand line and a disclosure.
+    const body = normalize(
+      html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' '),
+    );
+    assert.ok(
+      body.length > 1200,
+      `${sitePath} is ${body.length} characters of text — an indexable page must be a comparison`,
+    );
+  }
+});
+
 test('the Astro config serves exactly the locales the gate qualifies (R3/KTD4)', async () => {
   // `i18n.locales` used to be a hardcoded `['en', 'es', 'de']` whose comment
   // claimed it followed the data table. Nothing checked that, and nothing failed:

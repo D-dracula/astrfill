@@ -47,6 +47,21 @@ const baseRow = {
     rejected_for_launch: [],
   },
   affiliate_url: 'https://example.com/tool',
+  // A row above INDEX_MIN only earns indexing if it is an actual comparison
+  // (R5), so the shared fixture carries authored content. Tests that are about
+  // something else pass `rowWith({ content: undefined })` to drop it.
+  content: {
+    intro: 'Tool alternatives compared on price and onboarding.',
+    picks: [
+      { name: 'Tool A', url: 'https://a.example.com', pricing: 'Free', best_for: 'small teams' },
+      { name: 'Tool B', url: 'https://b.example.com', pricing: '$10/mo', best_for: 'larger teams' },
+    ],
+    faq: [
+      { q: 'Is there a free tier?', a: 'Yes, Tool A has one.' },
+      { q: 'Which is cheapest?', a: 'Tool A at $0.' },
+    ],
+    sources: [{ label: 'Tool A pricing', url: 'https://a.example.com/pricing', retrieved: '2026-10-03' }],
+  },
 };
 
 function rowWith(overrides) {
@@ -58,6 +73,22 @@ test('row at or above INDEX_MIN is qualified and indexable', () => {
   assert.equal(row.qualified, true);
   assert.equal(row.indexable, true);
   assert.equal(row.excluded_reason, null);
+});
+
+test('row with demand but no authored content is not indexable (R5)', () => {
+  // The schema makes `content` optional — a row qualifies on demand alone and is
+  // authored later. Until it is authored the page is a title and a demand
+  // sentence, so it must stay out of the sitemap rather than advertise a
+  // comparison it does not contain.
+  const row = qualifyRow(rowWith({ content: undefined }), true);
+  assert.equal(row.qualified, true, 'PAGE_MIN still earns the page');
+  assert.equal(row.has_content, false);
+  assert.equal(row.indexable, false, 'an unauthored page must not be indexable');
+  assert.match(row.excluded_reason, /no authored content/);
+
+  const authored = qualifyRow(rowWith(), true);
+  assert.equal(authored.has_content, true);
+  assert.equal(authored.indexable, true);
 });
 
 test('row between PAGE_MIN and INDEX_MIN is qualified but not indexable (noindex page)', () => {

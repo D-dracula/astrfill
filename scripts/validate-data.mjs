@@ -66,6 +66,7 @@ import path from 'node:path';
  * A row after the gate has run (KTD8): the source row plus its flags.
  * @typedef {ToolRow & {
  *   has_program: boolean,
+ *   has_content: boolean,
  *   qualified: boolean,
  *   indexable: boolean,
  *   excluded_reason: string | null,
@@ -322,16 +323,30 @@ export function assertValidRows(rows) {
  */
 export function qualifyRow(row, hasProgram) {
   const demand = row.demand_monthly;
+  // A page is only worth indexing if it is a comparison. The schema makes
+  // `content` optional — "a row qualifies on demand alone and is authored
+  // separately" — so an unauthored row above INDEX_MIN was emitting an
+  // indexable, sitemap-listed page whose entire body was a title, a demand
+  // sentence and an affiliate disclosure: no shortlist, no FAQ, no sources.
+  // That is the thinnest possible artifact for a page advertised as a
+  // comparison, and it contradicts R5, which makes authored content the
+  // deliverable of each page rather than a follow-up. Authored pages are also
+  // the only ones the R5 gate checks, so the thin page slipped past it.
+  const hasContent = typeof row.content === 'object' && row.content !== null;
   return {
     ...row,
     has_program: hasProgram,
+    has_content: hasContent,
     qualified: demand >= PAGE_MIN && hasProgram,
-    indexable: demand >= INDEX_MIN && hasProgram,
-    excluded_reason: demand < PAGE_MIN
-      ? `demand_monthly ${demand} below PAGE_MIN ${PAGE_MIN}`
-      : !hasProgram
-        ? `locale "${row.locale}" has no affiliate program (R2 deferral)`
-        : null,
+    indexable: demand >= INDEX_MIN && hasProgram && hasContent,
+    excluded_reason:
+      demand < PAGE_MIN
+        ? `demand_monthly ${demand} below PAGE_MIN ${PAGE_MIN}`
+        : !hasProgram
+          ? `locale "${row.locale}" has no affiliate program (R2 deferral)`
+          : !hasContent
+            ? 'no authored content yet (R5): the page earns its place at PAGE_MIN but is not indexable until it is a comparison'
+            : null,
   };
 }
 

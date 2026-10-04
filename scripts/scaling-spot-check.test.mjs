@@ -43,6 +43,37 @@ const SCALING_ROW = {
     ],
     rejected_for_launch: [],
   },
+  // Authored so the row clears R5's content requirement as well as INDEX_MIN:
+  // the gate now only indexes a page that is an actual comparison, and this
+  // test's claim is about a new URL reaching the *sitemap*, not merely existing.
+  content: {
+    intro: 'Linear alternatives compared on pricing, keyboard shortcuts, and guest access.',
+    picks: [
+      {
+        name: 'Linear',
+        url: 'https://linear.app/',
+        pricing: 'Free: unlimited issues for small teams; paid tiers billed per seat per month',
+        best_for: 'Teams that want issue tracking with a keyboard-first workflow',
+      },
+      {
+        name: 'Plane',
+        url: 'https://plane.so/',
+        pricing: 'Free tier with limits; paid plans billed per seat per month',
+        best_for: 'Self-hosting teams that need their own infrastructure',
+      },
+    ],
+    faq: [
+      { q: 'Is there a free tier?', a: 'Yes — Linear keeps a free tier for small teams.' },
+      { q: 'Can Plane be self-hosted?', a: 'Yes, Plane can run on your own infrastructure.' },
+    ],
+    sources: [
+      {
+        label: 'Linear pricing (official page)',
+        url: 'https://linear.app/pricing',
+        retrieved: '2026-10-04',
+      },
+    ],
+  },
 };
 
 /**

@@ -129,3 +129,46 @@ portfolio asset, not the primary income bet.
 (licences + capital), generic freelancing on Upwork (race to the bottom; only
 worth it as a beachhead for #1/#2), affiliate-only as the primary bet
 (structural AI-Overview risk, §4).
+
+
+## Appendix — live browsing sweep (same day, exploratory not query-driven)
+
+Sources visited directly (not search results): Hacker News, Indie Hackers,
+Show HN, Ask HN. **Bot-walled from this VPS IP (tried, blocked):** Product
+Hunt, Fiverr, Acquire.com listings, Reddit, G2/Captera.
+
+### HN "Who is hiring" (October 2026) — real, current money
+- **Marketplace demand for agent builders:** Pond AI ("Most non-tech
+  businesses know exactly which workflows they want AI agents to handle, but
+  have no one to build, connect and run them… network of 7k AI builders").
+  This is a *distribution channel*, not just validation.
+- **Contract/freelance rates actually posted:** $3,500–$5,000/mo part-time
+  contract (AI-first Growth Marketing Engineer) · $12,000 fixed-fee
+  milestone project (Arrangr) · $50/hr growth hacker · 220–300 PLN/hr B2B
+  (~$55–75/hr, trading-systems contract) · $23–34/hr product-engineer
+  contractor.
+- **Truly worldwide-remote roles (open to Morocco):** FUTO, Tether,
+  Datamint (crawling/extraction infra for AI agents, $120–170k, Remote
+  Global), Enveritas (backend, $135–155k, worldwide remote), Tether AI
+  Harness Engineer.
+- **Verticals visibly paying for applied AI:** healthcare RCM (Tahoma,
+  production + paying customers), legal (GC AI, 1,800+ companies; JUPUS,
+  2,000+ German lawyers), insurance, construction scheduling.
+
+### Indie Hackers live feed — readable case studies
+"Turning a freelance gig into a $150k/yr product" · "Hitting $60k MRR by
+building an SDK instead of an app" · "custom infrastructure … $31k MRR" ·
+"From weekend project to $1M MRR in two years" · "I built a $60k/mo point
+of sale business starting in high school" · "PaperTrack: 1000 active users
+and 50+ paying accounts in one month".
+
+### Show HN — trend signal only (no money attached)
+Agent tooling dominates (Pi pod 112 pts, Offrun 76 pts, manage every coding
+agent from one workspace). Free/OSS; useful for *what is hot*, not for what
+sells.
+
+### Supply/demand tell
+"Ask HN: Who wants to be hired" = 499 comments vs "Who is hiring" = 284 —
+supply of builders exceeds posted demand on HN itself; the paid demand for
+*builders* is in the contract rates and worldwide-remote roles above, and in
+marketplaces like Pond.

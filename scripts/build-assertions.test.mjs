@@ -1217,6 +1217,35 @@ test('authored content carries no writing artifacts (R5)', async () => {
   assert.ok(checked >= 20, `expected a substantial prose sweep, checked ${checked} strings`);
 });
 
+test('the Astro config serves exactly the locales the gate qualifies (R3/KTD4)', async () => {
+  // `i18n.locales` used to be a hardcoded `['en', 'es', 'de']` whose comment
+  // claimed it followed the data table. Nothing checked that, and nothing failed:
+  // adding an indexable `fr` row built cleanly and produced a correct /fr/ hub,
+  // so the config drifted silently — a locale the framework was not told about
+  // while the site served it. R3 makes this list per-batch, so it must come from
+  // the gate. Assert the two agree rather than trusting either.
+  const { default: config } = await import('../astro.config.mjs');
+  const fromGate = new Set(['en', ...qualifiedRows.map((row) => row.locale)]);
+  const fromConfig = new Set(config.i18n.locales);
+
+  for (const locale of fromGate) {
+    assert.ok(fromConfig.has(locale), `i18n.locales omits ${locale}, which the gate serves`);
+  }
+  for (const locale of fromConfig) {
+    // 'en' is always admitted by the config because Astro requires
+    // defaultLocale; every other entry must be earned by a qualified row.
+    if (locale === config.i18n.defaultLocale) continue;
+    assert.ok(
+      qualifiedRows.some((row) => row.locale === locale),
+      `i18n.locales lists ${locale}, which has no qualified row`,
+    );
+  }
+  assert.ok(
+    fromConfig.has(config.i18n.defaultLocale),
+    'Astro requires defaultLocale to appear in locales',
+  );
+});
+
 test('the internal link graph is navigable from the root', async () => {
   // Every indexable URL must be within two clicks of `/`: `/` → hub → page.
   // Breadcrumbs and sibling links already carry the hub→page leg; this asserts

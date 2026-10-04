@@ -38,16 +38,35 @@ function loadNoindexSet() {
 
 const noindexPaths = loadNoindexSet();
 
+/**
+ * Locales the gate actually serves, i.e. those with at least one qualified row
+ * — R2/R3, KTD4. `defaultLocale` is always included because Astro 7 aborts the
+ * build without it, and the default language is English whether or not a batch
+ * happens to qualify one.
+ *
+ * @returns {string[]} sorted, always containing 'en'
+ */
+function servingLocales() {
+  const rows = JSON.parse(readFileSync(new URL('./data/tools.json', import.meta.url), 'utf8'));
+  const locales = new Set(['en']);
+  for (const row of rankQualified(evaluateTable(rows))) locales.add(row.locale);
+  return [...locales].sort();
+}
+
 export default defineConfig({
   site: SITE_URL,
   output: 'static',
   trailingSlash: 'always',
   i18n: {
+    // Astro 7 aborts the build when defaultLocale is missing from locales, so
+    // the default is always present. Every other locale comes from the gate:
+    // R3 re-evaluates language qualification per batch, and a hardcoded list
+    // meant the config claimed to follow the data table while drifting from it.
+    // A probe adding an indexable `fr` row built fine but left i18n.locales
+    // saying `['en','es','de']` — the comment was the only thing describing
+    // the real rule.
     defaultLocale: 'en',
-    // Locales are added per batch from validation results (R2/R3): 'en', 'es'
-    // and 'de' each have at least one qualified row with a verified affiliate
-    // program. Astro 7 aborts the build when defaultLocale is missing.
-    locales: ['en', 'es', 'de'],
+    locales: servingLocales(),
     routing: {
       prefixDefaultLocale: true,
     },

@@ -489,7 +489,7 @@
           "name": "Zed",
           "url": "https://zed.dev/pricing",
           "pricing": "Personal 0 USD de forma permanente, con 2000 predicciones de edición aceptadas y uso ilimitado con tus propias API keys o agentes externos; Pro 10 USD al mes con predicciones ilimitadas y 5 USD de tokens incluidos, y uso facturado a partir de ahí; Business 30 USD por asiento y mes con políticas de modelos y control de datos a nivel de organización",
-          "best_for": "WQuem ya tiene sus propias claves de API y solo quiere el editor, sin pagar un plan de IA completo"
+          "best_for": "Quien ya tiene sus propias claves de API y solo quiere el editor, sin pagar un plan de IA completo"
         },
         {
           "name": "Trae",

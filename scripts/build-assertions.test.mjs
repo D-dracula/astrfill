@@ -982,6 +982,99 @@ test('every page states its own recorded demand source (R1/KTD7)', async () => {
   }
 });
 
+// Acronyms legitimately appear mid-sentence and are not artifacts.
+const ACRONYMS = new Set([
+  'AI', 'API', 'CLI', 'CPU', 'CRM', 'CSS', 'DSGVO', 'EU', 'FAQ', 'GDPR', 'HTML',
+  'HTTP', 'HTTPS', 'ID', 'IDE', 'JSON', 'LLM', 'MCP', 'OCR', 'PDF', 'PM', 'RSS',
+  'SaaS', 'SDK', 'SEO', 'SERP', 'SLA', 'SSL', 'TLS', 'UI', 'URL', 'UX', 'VPN', 'XML',
+]);
+
+/**
+ * Authored copy is written by Hermes, not generated, so nothing validates it
+ * except a human reading it — and a stray artifact ships silently. The table
+ * carried "WQuem ya tiene sus propias claves…" on /es/cursor-alternativa/: a
+ * capital letter mid-word, visible on the page, caught by nothing. These three
+ * shapes are the plausible residue of writing prose across three locales.
+ *
+ * @param {string} text
+ * @returns {string[]} problems found
+ */
+function proseArtifacts(text, allow = new Set()) {
+  const problems = [];
+  // A word carrying more than one capital and at least five letters: "WQuem",
+  // "MCurso", "CompareIA". Product names legitimately break this rule ("GitHub",
+  // "TypeFire", "Rocket.Chat"), so every word appearing inside a pick's name is
+  // allowed — the author's own token list, not a hand-kept list of vendors. The
+  // first sweep used a lowercase-prefix pattern, which missed "WQuem" itself —
+  // the token that motivated the gate, caught only because a falsification run
+  // read the failure instead of the pass count.
+  for (const m of text.matchAll(/\b\p{L}[\p{L}.]{4,}\b/gu)) {
+    const word = m[0];
+    if (allow.has(word)) continue;
+    const capitals = [...word].filter((ch) => ch === ch.toUpperCase() && ch !== ch.toLowerCase());
+    if (capitals.length > 1 && !ACRONYMS.has(word)) problems.push(`multi-capital word: ${word}`);
+  }
+  // Scripts that cannot occur in an English/Spanish/German page.
+  for (const m of text.matchAll(/[Ͱ-ӿ一-鿿぀-ヿ가-힯]/g)) {
+    problems.push(`foreign script: ${m[0]}`);
+  }
+  // Placeholders and template debris that survived authoring.
+  for (const m of text.matchAll(/\{\w+\}|<[a-z/][^>]*>|\bundefined\b|\bNaN\b/g)) {
+    problems.push(`template debris: ${m[0]}`);
+  }
+  return problems;
+}
+
+test('authored content carries no writing artifacts (R5)', async () => {
+  // Every check so far has been structural: wiring, wiring, wiring. This is the
+  // first gate on the prose itself, which is the one thing a pSEO site ships that
+  // no amount of SEO correctness compensates for.
+  const authored = qualifiedRows.filter((row) => row.content);
+  assert.ok(authored.length > 0, 'no authored rows to check');
+  let checked = 0;
+
+  for (const row of authored) {
+    // The author's own product names are legitimate multi-capital tokens.
+    const productTokens = new Set(
+      row.content.picks.flatMap((pick) => pick.name.split(/[\s/]+/)).filter(Boolean),
+    );
+    const parts = [
+      row.content.intro,
+      ...row.content.picks.flatMap((pick) => [pick.name, pick.pricing, pick.best_for]),
+      ...row.content.faq.flatMap((item) => [item.q, item.a]),
+      ...row.content.sources.flatMap((source) => [source.label, source.retrieved]),
+      row.title,
+      row.description,
+    ];
+    for (const part of parts) {
+      const problems = proseArtifacts(part, productTokens);
+      assert.deepEqual(
+        problems,
+        [],
+        `${row.id}: ${problems.join(', ')} in "${part.slice(0, 70)}"`,
+      );
+      checked += 1;
+    }
+
+    // The same text must reach the page artifact-free. Only the rendered body
+    // is prose: the JSON-LD block is machine data whose camelCase keys
+    // ("acceptedAnswer", "mainEntity") would otherwise trip the scan.
+    const raw = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
+    const body = normalize(
+      raw
+        .replace(/<script[\s\S]*?<\/script>/g, ' ')
+        .replace(/<[^>]+>/g, ' '),
+    );
+    assert.deepEqual(
+      proseArtifacts(body.replace(/\{\w+\}/g, ''), productTokens),
+      [],
+      `${row.locale}/${row.slug} renders writing artifacts`,
+    );
+  }
+
+  assert.ok(checked >= 20, `expected a substantial prose sweep, checked ${checked} strings`);
+});
+
 test('the internal link graph is navigable from the root', async () => {
   // Every indexable URL must be within two clicks of `/`: `/` → hub → page.
   // Breadcrumbs and sibling links already carry the hub→page leg; this asserts

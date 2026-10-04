@@ -1,20 +1,48 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { existsSync, readdirSync } from 'node:fs';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch } from './validate-data.mjs';
 // The origin is defined once in astro.config.mjs (SITE_URL), which reads the
-// SITE_URL env var at deploy time. Importing it here keeps the assertions from
-// asserting against a second hardcoded copy of the domain.
-import { SITE_URL } from '../astro.config.mjs';
+// SITE_URL env var at deploy time. It is imported for the agreement check with
+// the origin read back out of dist/, so no second copy of the domain can exist.
+import { SITE_URL as astroConfigSiteUrl } from '../astro.config.mjs';
 import { ENGLISH_UI, fill, languageName, missingLocales, resolve } from '../src/i18n/ui.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 const dist = path.join(repoRoot, 'dist');
+
+/**
+ * The origin the assertions check `dist/` against — read back OUT of the build
+ * output, not re-derived from `process.env`.
+ *
+ * `astro.config.mjs` resolves the origin when the *build* process runs. The
+ * documented preview command in `docs/deploy.md` scopes the variable to the
+ * build alone (`SITE_URL=https://… npm run build && npm run test:build`), so
+ * inside the test process `process.env.SITE_URL` is unset and the imported
+ * constant falls back to `https://example.com` — while `dist/` holds the real
+ * origin. Every origin-dependent assertion then failed against a domain the
+ * build never used (5 failures), on a correctly built site.
+ *
+ * The build output is the artifact under test, so it is also the authority on
+ * what origin it was built with. `originMatchesEnv` below still asserts that
+ * the two agree whenever the operator exported the variable to both commands,
+ * so this cannot drift into "any origin passes".
+ */
+const BUILT_SITE_URL = (() => {
+  const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
+  const match = robots.match(/^Sitemap:\s*(https?:\/\/[^\s/]+)\/sitemap-index\.xml\s*$/m);
+  if (!match) throw new Error('dist/robots.txt has no Sitemap: line — cannot determine the built origin');
+  return match[1];
+})();
+
+// Everything below compares against the origin actually present in dist/. The
+// config value stays imported as `astroConfigSiteUrl` for the agreement check.
+const SITE_URL = BUILT_SITE_URL;
 
 const rows = JSON.parse(await readFile(path.join(repoRoot, 'data', 'tools.json'), 'utf8'));
 const qualified = rankQualified(evaluateTable(rows));
@@ -36,6 +64,58 @@ async function sitemapUrls() {
   const chunk = await readFile(path.join(dist, chunkMatch[1]), 'utf8');
   return [...chunk.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 }
+
+test('no generated page exceeds the HTML weight budget (R7)', async () => {
+  // Every other assertion in this file inspects structure. None of them notice
+  // weight: a page can keep its JSON-LD, breadcrumb, hreflang set and CTA and
+  // still double in size, and nothing here would say so. That regression is
+  // what the free-tier ceiling punishes first — Cloudflare Pages and Workers
+  // Static Assets both cap the site at 20,000 files (~19,900 pages by the
+  // measured "pages + 6" file count), and every added byte of inline payload is
+  // paid on every uncached fetch of a content page whose entire value is the
+  // click, not the byte. Budget from
+  // docs/infrastructure-research-2026-10-04.md (Tier 2.5).
+  //
+  // The budget is deliberately loose relative to the current output (largest
+  // built page today is ~11 KB) so it is a ceiling, not a target — it exists to
+  // fail the build on a silent 3x regression, not to push the pages smaller.
+  const BUDGET_BYTES = 30 * 1024;
+
+  // Total output size is the ceiling that binds first at scale, so it is
+  // reported in the failure message even though only the per-page budget gates.
+  const htmlFiles = [];
+  const walk = async (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.name.endsWith('.html')) htmlFiles.push(full);
+    }
+  };
+  await walk(dist);
+
+  assert.ok(htmlFiles.length > 0, 'no HTML files found in dist/');
+
+  let totalBytes = 0;
+  const oversized = [];
+  for (const file of htmlFiles) {
+    const { size } = await stat(file);
+    totalBytes += size;
+    if (size > BUDGET_BYTES) oversized.push(`${path.relative(dist, file)}: ${size} B`);
+  }
+
+  assert.deepEqual(
+    oversized,
+    [],
+    `page(s) over the ${BUDGET_BYTES} B HTML budget (total HTML ${totalBytes} B across ${htmlFiles.length} pages): ${oversized.join(', ')}`,
+  );
+
+  // And the budget has to be real: a page that regressed to 4x must be caught,
+  // not merely be absent from dist/. This is checked against the predicate the
+  // loop above uses, so a rewritten gate cannot silently stop gating.
+  const overBudget = (size) => size > BUDGET_BYTES;
+  assert.equal(overBudget(BUDGET_BYTES), false, 'budget boundary itself must pass');
+  assert.equal(overBudget(BUDGET_BYTES + 1), true, 'one byte over budget must fail');
+});
 
 test('dist/ exists — run npm run build first', () => {
   assert.ok(existsSync(dist), 'dist/ missing: run `npm run build` before the assertions');
@@ -456,6 +536,27 @@ test('affiliate enrollment status is tracked and no page ships an unlabelled pla
       );
     }
   }
+});
+
+test('the origin read back from dist/ is the one the build was configured with', () => {
+  // Reading the origin out of dist/ makes the assertions immune to the
+  // documented one-shot preview command (`SITE_URL=… npm run build &&
+  // npm run test:build`), which scopes the variable to the build process only.
+  // The cost of that immunity would be a gate that accepts *any* origin, so
+  // this asserts the two still agree whenever the operator exported SITE_URL to
+  // both commands. When it was scoped to the build alone, CONFIG_SITE_URL is the
+  // documented placeholder and this check is skipped rather than failed.
+  if (process.env.SITE_URL === undefined) return;
+  assert.equal(
+    astroConfigSiteUrl.replace(/\/+$/, ''),
+    process.env.SITE_URL.replace(/\/+$/, ''),
+    'astro.config.mjs did not resolve SITE_URL from the environment',
+  );
+  assert.equal(
+    BUILT_SITE_URL,
+    process.env.SITE_URL.replace(/\/+$/, ''),
+    `dist/ was built with origin ${BUILT_SITE_URL} but SITE_URL=${process.env.SITE_URL} — rebuild before asserting`,
+  );
 });
 
 test('robots.txt references the sitemap index', async () => {

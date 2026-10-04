@@ -103,13 +103,19 @@ host-portable, so a later switch is configuration-only.
 Before the first deploy, set `SITE_URL` in the Pages environment variables (or
 in `.env` locally). Do not edit the origin in any source file: it is defined
 once in `astro.config.mjs`, which reads the env var, and the post-build
-assertions import that same value. With `SITE_URL` set, the assertions also fail
-if any `https://example.com` placeholder still reaches `dist/`, so a missed
+assertions read the origin back out of `dist/robots.txt`, so a missed
 placeholder cannot ship. Locally, preview the real origin with:
 
 ```bash
 SITE_URL=https://your-domain npm run build && npm run test:build
 ```
+
+The scoped form above is correct and is what the assertions expect: the build
+resolves the origin, and the assertions then read it back out of `dist/`. They
+do **not** re-read `SITE_URL` from their own environment, so a stale `dist/`
+cannot silently pass — if `SITE_URL` is also exported when you run the
+assertions, they additionally fail unless `dist/` was built for exactly that
+origin. Always rebuild immediately before asserting.
 
 ## 3. Google Search Console (R9)
 
@@ -172,3 +178,25 @@ asserts that no template file changed, then rebuilds and asserts the new URL
 exists, is indexable, and leaves the pre-existing URLs intact. The working copy
 and its `dist/` are never touched. `npm run test:scaling` runs it alone; it takes
 roughly 30 seconds because it runs two real builds.
+
+## 7. Build heap (R7)
+
+`npm run build` runs with `NODE_OPTIONS=--max-old-space-size=4096`. Measured on
+this VPS (2026-10-04): a ~5,000-page build dies with
+`FATAL ERROR: Ineffective mark-compacts near heap limit` on the default ~2 GB
+heap, and completes in ~6 minutes at 4 GB — with the noindex set memoized, which
+`astro.config.mjs` does. Together they keep a 5,000-page build inside
+Cloudflare's 20-minute build timeout.
+
+The flag lives in the `build` script rather than in `.env` or the dashboard so
+the local gate, the VPS build and the Cloudflare build all get the same heap.
+A host with less than 4 GB free will not be helped by it; the current 11-page
+sample batch needs neither the heap nor the memoization, and both only start
+paying around ~500 pages.
+
+## 8. Page weight budget (R7)
+
+`scripts/build-assertions.test.mjs` fails the build if any generated HTML file
+exceeds **30 KB**. The largest page in the current sample batch is ~11 KB, so
+the budget is a ceiling against a silent size regression rather than a target.
+It is checked against `dist/` after every build and costs nothing.

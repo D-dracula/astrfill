@@ -65,6 +65,20 @@ async function sitemapUrls() {
   return [...chunk.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 }
 
+/** Regex-escape a literal so a locale string can be used inside a pattern. */
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Every generated HTML file under dist/, recursively. */
+async function distHtmlFiles() {
+  const files = (await readdir(dist, { recursive: true, withFileTypes: true })).filter(
+    (entry) => entry.isFile() && entry.name.endsWith('.html'),
+  );
+  assert.ok(files.length > 0, 'no HTML files found in dist/');
+  return files.map((entry) => path.join(entry.parentPath ?? entry.path, entry.name));
+}
+
 test('no generated page exceeds the HTML weight budget (R7)', async () => {
   // Every other assertion in this file inspects structure. None of them notice
   // weight: a page can keep its JSON-LD, breadcrumb, hreflang set and CTA and
@@ -1270,6 +1284,67 @@ test('the internal link graph is navigable from the root', async () => {
     assert.match(hubHtml, /href="\/"/, `/${locale}/ does not link back to the root index`);
   }
 });
+test('a page that points at cited prices and features actually renders them (R5/R8)', async () => {
+  // The affiliate disclosure used to end with "the prices and features above
+  // come from the sources cited at the bottom of this page" — one string, two
+  // shapes of page, and it was false on both. `/en/`, `/es/` and `/de/` are
+  // locale hubs: they render a count, a link list and nothing else, so they
+  // claimed prices above and sources below that do not exist. On the product
+  // pages the shortlist sits *below* the disclosure box, so "above" named
+  // nothing there either. Nothing failed, because the only assertion on this
+  // text asked whether the string was present — which it always was, since the
+  // page was rendered from the same table the assertion read.
+  //
+  // So this checks the claim against the page rather than against the table.
+  // "Does this page state where its prices come from" and "does this page have
+  // prices to source" are the same question asked of the artifact, and the
+  // headings come from the locale tables so a new language is covered by
+  // construction.
+  const sourcesHeading = new RegExp(
+    `<h2[^>]*>\\s*(?:${supportedLocales()
+      .map((code) => resolve(code).sourcesHeading)
+      .map(escapeRegExp)
+      .join('|')})\\s*</h2>`,
+  );
+  const pricingLabel = new RegExp(
+    `<span class="font-medium">\\s*(?:${supportedLocales()
+      .map((code) => resolve(code).pricingLabel.trim())
+      .map(escapeRegExp)
+      .join('|')})`,
+  );
+
+  for (const file of await distHtmlFiles()) {
+    const html = await readFile(file, 'utf8');
+    const relative = path.relative(dist, file).replace(/\\/g, '/');
+    const claimsEvidence = html.includes('data-evidence-note');
+    const rendersPrices = pricingLabel.test(html);
+    const sourcesAt = html.search(sourcesHeading);
+
+    if (claimsEvidence) {
+      assert.ok(
+        rendersPrices,
+        `${relative} claims its prices are cited, but renders no priced shortlist`,
+      );
+      assert.notEqual(
+        sourcesAt,
+        -1,
+        `${relative} claims its sources are cited at the bottom, but renders no sources section`,
+      );
+      // The note says "below"; the section it points at has to actually be
+      // below it in the document, or the sentence still names nothing.
+      assert.ok(
+        sourcesAt > html.indexOf('data-evidence-note'),
+        `${relative} says its sources are below the evidence note, but the sources section renders above it`,
+      );
+    } else {
+      assert.ok(
+        !rendersPrices,
+        `${relative} renders priced picks but states no source for them (R5 provenance claim)`,
+      );
+    }
+  }
+});
+
 test('every page that can monetize discloses it in its own language (R8)', async () => {
   // R8 monetizes through affiliate links alone, and a page carrying a
   // `rel="sponsored"` link without saying so is an undisclosed commercial

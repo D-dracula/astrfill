@@ -335,6 +335,24 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
           <p class="mt-3 text-xs text-slate-500" data-affiliate-disclosure>
             {ui.affiliateDisclosure}
           </p>
+          {/*
+            The evidence note is a claim about this page's geometry — "the
+            prices and features in the shortlist below" — so it is gated on the
+            shortlist actually rendering. It used to be the tail of
+            `affiliateDisclosure`, which put it on the locale hubs too: `/en/`,
+            `/es/` and `/de/` shipped "the prices and features above come from
+            the sources cited at the bottom of this page" while rendering no
+            prices, no features and no sources at all. Even on a product page
+            the clause pointed the wrong way — the shortlist sits below the
+            disclosure box, so "above" named nothing. A credibility claim has to
+            be true on the page that makes it, so it moved next to the section
+            it describes and only renders with it.
+          */}
+          {data.content && (
+            <p class="mt-3 text-xs text-slate-500" data-evidence-note>
+              {ui.evidenceNote}
+            </p>
+          )}
         </section>
       )
     }

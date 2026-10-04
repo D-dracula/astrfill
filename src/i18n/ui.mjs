@@ -23,6 +23,9 @@
  * @property {string} affiliateDisclosure Statement that the site earns a commission on some outbound
  *   links. R8 monetizes through affiliate links only, and it must say so on the page carrying the
  *   link (see the R8 assertion in scripts/build-assertions.test.mjs).
+ * @property {string} evidenceNote Where the page's prices and features come from. Rendered on
+ *   product pages only, immediately after `affiliateDisclosure`, and it is a claim about this
+ *   page's geometry — which is why it is not part of `affiliateDisclosure`. See the note there.
  * @property {string} shortlistHeading Section heading for the picks list.
  * @property {string} pricingLabel
  * @property {string} bestForLabel
@@ -56,9 +59,11 @@ const EN = {
   demandSentence: '{n} searches per month for this query. Source: {source}.',
   cta: 'See the top pick',
   affiliateDisclosure:
-    'Some outbound links on this page are affiliate links. If you click one and buy through it, astrfill may earn a commission at no extra cost to you. It never changes which tool we rank first, and the prices and features above come from the sources cited at the bottom of this page.',
+    'Some outbound links on this page are affiliate links. If you click one and buy through it, astrfill may earn a commission at no extra cost to you. It never changes which tool we rank first.',
+  evidenceNote:
+    'The prices and features in the shortlist below are read from the sources cited at the bottom of this page.',
   enrollmentPending:
-    'Enrollment pending — this referral link activates once the affiliate account is approved. Prices and features above are cited from the sources listed below.',
+    'Enrollment pending — this referral link activates once the affiliate account is approved.',
   shortlistHeading: 'The shortlist',
   pricingLabel: 'Pricing:',
   bestForLabel: 'Best for:',
@@ -88,9 +93,11 @@ const ES = {
     '{n} búsquedas al mes para esta consulta. Fuente: {source}.',
   cta: 'Ver la mejor opción',
   affiliateDisclosure:
-    'Algunos enlaces salientes de esta página son enlaces de afiliado. Si haces clic en uno y compras a través de él, astrfill puede recibir una comisión sin ningún coste adicional para ti. Nunca cambia qué herramienta colocamos en primer lugar, y los precios y las características anteriores provienen de las fuentes citadas al final de esta página.',
+    'Algunos enlaces salientes de esta página son enlaces de afiliado. Si haces clic en uno y compras a través de él, astrfill puede recibir una comisión sin ningún coste adicional para ti. Nunca cambia qué herramienta colocamos en primer lugar.',
+  evidenceNote:
+    'Los precios y las características de la selección de abajo se leen de las fuentes citadas al final de esta página.',
   enrollmentPending:
-    'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado. Los precios y las características anteriores están citados de las fuentes indicadas abajo.',
+    'Registro pendiente: este enlace de afiliado se activa cuando se apruebe la cuenta de afiliado.',
   shortlistHeading: 'La selección',
   pricingLabel: 'Precio:',
   bestForLabel: 'Ideal para:',
@@ -120,9 +127,11 @@ const DE = {
     '{n} Suchanfragen pro Monat für diese Abfrage. Quelle: {source}.',
   cta: 'Top-Empfehlung ansehen',
   affiliateDisclosure:
-    'Einige ausgehende Links auf dieser Seite sind Affiliate-Links. Wenn Sie einen anklicken und darüber etwas kaufen, kann astrfill eine Provision erhalten — für Sie entstehen dadurch keine zusätzlichen Kosten. Das ändert nie, welches Tool wir an erster Stelle platzieren, und die Preise und Funktionen oben stammen aus den unten aufgeführten Quellen.',
+    'Einige ausgehende Links auf dieser Seite sind Affiliate-Links. Wenn Sie einen anklicken und darüber etwas kaufen, kann astrfill eine Provision erhalten — für Sie entstehen dadurch keine zusätzlichen Kosten. Das ändert nie, welches Tool wir an erster Stelle platzieren.',
+  evidenceNote:
+    'Die Preise und Funktionen in der Auswahl unten stammen aus den an der Seite unten aufgeführten Quellen.',
   enrollmentPending:
-    'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist. Preise und Funktionen oben stammen aus den unten genannten Quellen.',
+    'Registrierung ausstehend: Dieser Affiliate-Link wird aktiv, sobald das Affiliate-Konto genehmigt ist.',
   shortlistHeading: 'Die Auswahl',
   pricingLabel: 'Preis:',
   bestForLabel: 'Ideal für:',

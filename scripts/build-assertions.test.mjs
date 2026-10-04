@@ -411,6 +411,25 @@ test('the root index is a real navigation page, not the U1 placeholder', async (
   );
 });
 
+test('the root index description names every serving language (R3/R7)', async () => {
+  // The body of `/` derives its locale list from the gate. Its meta description
+  // used to hardcode "English, Spanish and German", so a fourth qualifying
+  // language would appear in the navigation and be missing from the snippet —
+  // and no assertion would notice. The description is now generated from the
+  // same locale list, and this asserts the two agree.
+  const html = await readFile(fileFor('/'), 'utf8');
+  const desc = html.match(/name="description" content="([^"]*)"/);
+  assert.ok(desc, 'root index has no meta description');
+  const text = normalize(desc[1]);
+
+  const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
+  const serving = [...new Set(qualifiedRows.map((row) => row.locale))].sort();
+  for (const locale of serving) {
+    const name = displayNames.of(locale) ?? locale.toUpperCase();
+    assert.ok(text.includes(name), `root description omits the ${locale} language (${name})`);
+  }
+});
+
 test('the internal link graph is navigable from the root', async () => {
   // Every indexable URL must be within two clicks of `/`: `/` → hub → page.
   // Breadcrumbs and sibling links already carry the hub→page leg; this asserts

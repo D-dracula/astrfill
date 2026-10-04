@@ -31,15 +31,31 @@ const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
 const totalPages = qualified.length;
 const pageWord = totalPages === 1 ? 'comparison' : 'comparisons';
 const languageWord = locales.length === 1 ? 'language' : 'languages';
+
+/**
+ * Language names for the meta description, derived from the serving locales
+ * rather than written out. A hardcoded list would go stale the moment a batch
+ * qualifies a fourth language (R3) — the body would list it and the description
+ * would not, which is exactly the kind of drift R7's gate is meant to prevent.
+ */
+const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
+const languageNames = locales.map(([locale]) => displayNames.of(locale) ?? locale.toUpperCase());
+const languageList =
+  languageNames.length === 0
+    ? ''
+    : languageNames.length === 1
+      ? languageNames[0]
+      : `${languageNames.slice(0, -1).join(', ')} and ${languageNames[languageNames.length - 1]}`;
+const siteDescription = languageList
+  ? `Independent comparisons of SaaS tools and their alternatives, in ${languageList}. Every page is published only where search demand is verified.`
+  : 'Independent comparisons of SaaS tools and their alternatives. Every page is published only where search demand is verified.';
+const siteTitle = 'astrfill — tool alternatives, compared by verified search demand';
 ---
 
-<BaseLayout
-  title="astrfill — tool alternatives, compared by verified search demand"
-  description="Independent comparisons of SaaS tools and their alternatives, in English, Spanish and German. Every page is published only where search demand is verified."
->
+<BaseLayout title={siteTitle} description={siteDescription}>
   <Seo
-    title="astrfill — tool alternatives, compared by verified search demand"
-    description="Independent comparisons of SaaS tools and their alternatives, in English, Spanish and German. Every page is published only where search demand is verified."
+    title={siteTitle}
+    description={siteDescription}
     canonicalPath="/"
     locale={Astro.currentLocale ?? 'en'}
     indexable={true}

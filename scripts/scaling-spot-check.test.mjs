@@ -425,9 +425,25 @@ test('approved enrollment turns the CTA into a live sponsored link (R8/U4 step 1
   assert.equal(url, LIVE_URL, 'the Offer points somewhere other than the enrolled URL');
   assert.equal(offer.itemListElement[0].item.offers.availability, 'https://schema.org/InStock');
 
-  // The affiliate disclosure survives enrollment — it is required on every page
-  // that can monetize, approved or not (docs/affiliate-shortlist.md, Kinsta).
-  assert.match(html, /data-affiliate-disclosure/);
+  // The affiliate disclosure appears on a page once it carries an affiliate
+  // link — required on every page that can monetize (docs/affiliate-shortlist.md,
+  // Kinsta's literal criterion), and absent from a page that carries none.
+  assert.match(
+    html,
+    /data-affiliate-disclosure/,
+    'the approved page carries an affiliate link but no disclosure',
+  );
+
+  // Every page in the site now has one approved row, so the hubs and the root
+  // index are entitled to their disclosure too — this is the state where the
+  // site-wide claim becomes true.
+  const hubHtml = await readFile(path.join(outDir, 'es', 'index.html'), 'utf8');
+  assert.match(hubHtml, /data-affiliate-disclosure/, 'the /es/ hub lost its disclosure');
+  const rootHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
+  assert.ok(
+    rootHtml.includes('Some outbound links are affiliate links'),
+    'the root index lost its affiliate claim',
+  );
 
   // And the placeholder is nowhere in the output.
   assert.ok(!html.includes(`PLACEHOLDER-${TARGET}`), 'the placeholder token reached the approved page');

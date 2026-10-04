@@ -1423,24 +1423,60 @@ test('every page that can monetize discloses it in its own language (R8)', async
   // nothing about why the button existed while its "Enrollment pending" note
   // explained the tracking link. Once a real affiliate_url lands, that page
   // would be a monetized page with no disclosure on it.
+  // The obligation is conditional and now enforced in both directions: a page
+  // WITH a live affiliate link must disclose, and a page WITHOUT one must not
+  // claim that its links are affiliate links. The second half was the defect —
+  // with no enrollment approved anywhere, all 7 pages and all 3 hubs asserted a
+  // commercial relationship they had no link to back, and on a page whose
+  // enrollment was refused the disclosure directly contradicted the refusal
+  // notice above it.
   for (const row of qualifiedRows) {
     const sitePath = `/${row.locale}/${row.slug}/`;
     const html = await readFile(fileFor(sitePath), 'utf8');
-    assert.ok(
+    const live = isLiveAffiliateUrl(row.affiliate_url) && row.affiliate_enrollment === 'approved';
+
+    if (live) {
+      assert.ok(
+        html.includes(resolve(row.locale).affiliateDisclosure),
+        `${sitePath} carries a live affiliate link but renders no disclosure in ${row.locale}`,
+      );
+    } else {
+      assert.ok(
+        !html.includes(resolve(row.locale).affiliateDisclosure),
+        `${sitePath} has no affiliate link but claims its outbound links are affiliate links`,
+      );
+    }
+
+    // The strongest form: the disclosure and a sponsored link must agree.
+    const hasSponsored = /rel="sponsored nofollow"/.test(html);
+    assert.equal(
+      hasSponsored,
       html.includes(resolve(row.locale).affiliateDisclosure),
-      `${sitePath} renders no affiliate disclosure in ${row.locale}`,
+      `${sitePath} has a sponsored link iff it discloses one (${hasSponsored})`,
     );
   }
 
-  // Hubs are indexable and sit in the sitemap, so they are landing pages too —
-  // and only indexable locales emit one.
+  // Hubs disclose only when the site carries an approved link somewhere — a
+  // hub's own links are ordinary internal ones.
+  const siteLive = qualifiedRows.some(
+    (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+  );
   for (const locale of new Set(indexableRows.map((row) => row.locale))) {
     const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');
-    assert.ok(
+    assert.equal(
       hubHtml.includes(resolve(locale).affiliateDisclosure),
-      `/${locale}/ renders no affiliate disclosure in ${locale}`,
+      siteLive,
+      `/${locale}/ hub disclosure does not match the site's enrollment state (${siteLive})`,
     );
   }
+
+  // The root index makes the same claim in its own words.
+  const rootHtml = await readFile(fileFor('/'), 'utf8');
+  assert.equal(
+    rootHtml.includes('Some outbound links are affiliate links'),
+    siteLive,
+    `the root index claims affiliate links while siteLive is ${siteLive}`,
+  );
 
   // And no locale may ship the English sentence verbatim on a non-English page.
   const english = ENGLISH_UI.affiliateDisclosure;

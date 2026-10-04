@@ -17,6 +17,8 @@ import { fill, formatNumber, languageName, resolve } from '../../i18n/ui.mjs';
 interface PageData {
   kind: 'page' | 'hub';
   locale: string;
+  /** False when no qualified row is approved with a live affiliate URL. */
+  siteAffiliateLive?: boolean;
   // page-only
   slug?: string;
   title?: string;
@@ -87,6 +89,13 @@ export async function getStaticPaths() {
     indexableByLocale.set(row.locale, bucket);
   }
 
+  // Whether the site carries an approved, live affiliate link anywhere. The
+  // disclosure asserts that *this page* contains affiliate links, so pages and
+  // hubs with no such link must not render it (R8/Kinsta's stated criterion).
+  const siteHasLiveAffiliate = qualified.some(
+    (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+  );
+
   const routes: Route[] = [];
 
   // A locale whose qualified rows are all below INDEX_MIN gets no hub: an
@@ -114,6 +123,11 @@ export async function getStaticPaths() {
           // and alternates were undefined. Only locales that actually ship a hub
           // are named: pointing an alternate at a hub route that was not emitted
           // is the broken-cluster defect the x-default fix addressed.
+          // Whether the site carries an approved, live affiliate link
+          // anywhere. The disclosure asserts that *this page* contains
+          // affiliate links; a hub's links are ordinary internal ones, so with
+          // no enrollment approved it must not claim otherwise.
+          siteAffiliateLive: siteHasLiveAffiliate,
           hubAlternates: [...indexableByLocale.keys()]
             .sort()
             .map((other) => ({ locale: other, href: `/${other}/` })),
@@ -165,6 +179,7 @@ export async function getStaticPaths() {
           // breadcrumb and the "all comparisons" link are the two places a
           // locale-specific URL is hardcoded, and they broke together.
           hasHub: hubRows.length > 0,
+          siteAffiliateLive: siteHasLiveAffiliate,
         } as PageData,
       });
     }
@@ -204,6 +219,9 @@ const language = languageName(data.locale);
 // The gate now refuses that combination (assertValidRows), and this is the
 // rendering half of the same rule.
 const affiliateLive = !isHub && data.enrollment === 'approved' && isLiveAffiliateUrl(data.affiliateUrl);
+// Whether any page on the site carries an approved link — gates the hub-level
+// disclosure, which describes links the reader will find on the site's pages.
+const siteAffiliateLive = data.siteAffiliateLive ?? false;
 const hubCount = localeRowsForHub.length;
 // The plural form comes from the locale's own table. This used to be
 // `plural(hubCount, '', 's')` — an English rule hardcoded in the template — and
@@ -350,10 +368,21 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
             left to a policy page the reader never opens. `docs/affiliate-shortlist.md`
             records this as a literal enrollment criterion: Kinsta rejects
             "Websites without an affiliate disclosure".
+
+            The disclosure is gated on the page actually carrying an affiliate
+            link. It asserts that *this page* contains affiliate links, so on a
+            page with none it was a false statement — and on a page whose
+            enrollment was refused it contradicted the refusal notice directly
+            above it: "Diese Seite enthält daher keinen Affiliate-Link" followed
+            by "Einige ausgehende Links auf dieser Seite sind Affiliate-Links".
+            Nothing on the site is approved yet, so every page was making that
+            claim with no link behind it.
           */}
-          <p class="mt-3 text-xs text-slate-500" data-affiliate-disclosure>
-            {ui.affiliateDisclosure}
-          </p>
+          {affiliateLive && (
+            <p class="mt-3 text-xs text-slate-500" data-affiliate-disclosure>
+              {ui.affiliateDisclosure}
+            </p>
+          )}
           {/*
             The evidence note is a claim about this page's geometry — "the
             prices and features in the shortlist below" — so it is gated on the
@@ -442,10 +471,19 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
       isHub && (
         <>
           <p class="mt-4 text-sm text-slate-500">{hubCountLine}</p>
-          {/* Hubs are indexable landing pages, so they disclose too (R8). */}
-          <p class="mt-3 text-xs text-slate-500" data-affiliate-disclosure>
-            {ui.affiliateDisclosure}
-          </p>
+          {/*
+            Hubs are indexable landing pages, so they disclose too (R8) — but
+            only when the site actually carries an affiliate link somewhere.
+            A hub's disclosure says links *on this page* are affiliate links and
+            a hub lists none: they are ordinary internal links to the locale's
+            own comparisons. With no enrollment approved anywhere, every hub was
+            claiming a commercial relationship it had no link to back.
+          */}
+          {siteAffiliateLive && (
+            <p class="mt-3 text-xs text-slate-500" data-affiliate-disclosure>
+              {ui.affiliateDisclosure}
+            </p>
+          )}
           <ul class="mt-8 grid gap-3">
             {localeRowsForHub.map((row: { title: string; path: string }) => (
               <li>

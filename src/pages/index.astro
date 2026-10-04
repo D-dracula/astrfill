@@ -15,7 +15,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Seo from '../components/Seo.astro';
-import { evaluateTable, rankQualified } from '../../scripts/validate-data.mjs';
+import { evaluateTable, isLiveAffiliateUrl, rankQualified } from '../../scripts/validate-data.mjs';
 import { languageName } from '../i18n/ui.mjs';
 
 const entries = await getCollection('tools');
@@ -36,6 +36,12 @@ for (const row of indexable) {
 // Sorted by locale code so the render order is deterministic regardless of the
 // order rows happen to sit in the table (KTD3).
 const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
+// Whether any qualified row is approved with a live URL. Gates the site's own
+// affiliate claim: with no enrollment approved, nothing here is an affiliate link.
+const siteHasLiveAffiliate = indexable.some(
+  (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+);
+
 const totalPages = indexable.length;
 const pageWord = totalPages === 1 ? 'comparison' : 'comparisons';
 const languageWord = locales.length === 1 ? 'language' : 'languages';
@@ -134,9 +140,17 @@ const siteTitle = 'astrfill — tool alternatives, compared by verified search d
       </ul>
     </section>
 
-    <p class="mt-10 text-sm text-slate-500">
-      Some outbound links are affiliate links. They are marked
-      <code class="text-xs">rel="sponsored nofollow"</code> and never change what we recommend.
-    </p>
+    {/*
+      The same rule the locale hubs and product pages follow: a disclosure that
+      says links on this page are affiliate links must not render while no page
+      carries one. Until an enrollment is approved the site has no affiliate link
+      at all, and claiming otherwise is a false statement about the site.
+    */}
+    {siteHasLiveAffiliate && (
+      <p class="mt-10 text-sm text-slate-500">
+        Some outbound links are affiliate links. They are marked
+        <code class="text-xs">rel="sponsored nofollow"</code> and never change what we recommend.
+      </p>
+    )}
   </main>
 </BaseLayout>

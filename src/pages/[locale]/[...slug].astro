@@ -11,7 +11,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import RelatedLinks from '../../components/RelatedLinks.astro';
 import Seo from '../../components/Seo.astro';
-import { evaluateTable, rankQualified } from '../../../scripts/validate-data.mjs';
+import { evaluateTable, isLiveAffiliateUrl, rankQualified } from '../../../scripts/validate-data.mjs';
 import { fill, formatNumber, languageName, resolve } from '../../i18n/ui.mjs';
 
 interface PageData {
@@ -151,6 +151,7 @@ const localeRowsForHub = data.localePages ?? [];
 // missing from it.
 const ui = resolve(data.locale);
 const language = languageName(data.locale);
+const affiliateLive = !isHub && isLiveAffiliateUrl(data.affiliateUrl);
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 const hubCount = localeRowsForHub.length;
 const hubPlural = plural(hubCount, '', 's');
@@ -177,7 +178,7 @@ const hubCountLine = fill(ui.hubCountLine, {
         { name: language, path: hubPath },
         { name: data.title!, path: canonicalPath },
       ]}
-      affiliateUrl={data.affiliateUrl!}
+      affiliateUrl={affiliateLive ? data.affiliateUrl : undefined}
       alternates={data.alternates ?? []}
       faq={data.content?.faq ?? []}
     />
@@ -222,14 +223,34 @@ const hubCountLine = fill(ui.hubCountLine, {
           <p class="mt-2 text-slate-700">
             {fill(ui.demandSentence, { n: formatNumber(data.demandMonthly ?? 0, data.locale) })}
           </p>
-          <a
-            class="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
-            href={data.affiliateUrl}
-            rel="sponsored nofollow"
-          >
-            {ui.cta}
-          </a>
-          {data.enrollment === 'pending' && (
+          {/*
+            R8 requires an affiliate link, but a link to a URL that does not
+            exist is not one. While enrollment is pending `affiliate_url` holds
+            the token `PLACEHOLDER-<id>`, and rendering it as `href` produced a
+            clickable sponsored CTA resolving to
+            `https://<site>/<locale>/<slug>/PLACEHOLDER-<id>` — a 404 on our own
+            domain. A dead monetization link is worse than no link: it costs the
+            reader a click and teaches the browser that our CTAs are broken. So
+            the CTA becomes a non-interactive disclosure element until the
+            operator supplies a real tracking URL (U4 step 1).
+          */}
+          {affiliateLive ? (
+            <a
+              class="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+              href={data.affiliateUrl}
+              rel="sponsored nofollow"
+            >
+              {ui.cta}
+            </a>
+          ) : (
+            <span
+              class="mt-4 inline-block rounded-md border border-dashed border-slate-300 px-4 py-2 text-sm font-semibold text-slate-400"
+              data-cta-state="enrollment-pending"
+            >
+              {ui.cta}
+            </span>
+          )}
+          {data.enrollment !== 'approved' && (
             <p class="mt-3 text-xs text-slate-500">{ui.enrollmentPending}</p>
           )}
         </section>

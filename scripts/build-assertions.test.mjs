@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluateTable, rankQualified, selectSampleBatch } from './validate-data.mjs';
+import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch } from './validate-data.mjs';
 // The origin is defined once in astro.config.mjs (SITE_URL), which reads the
 // SITE_URL env var at deploy time. Importing it here keeps the assertions from
 // asserting against a second hardcoded copy of the domain.
@@ -177,6 +177,106 @@ test('noindex pages are excluded from every hreflang cluster', async () => {
   assert.ok(indexableUrls.size > 0);
 });
 
+/**
+ * Every href in `dist/` is either an absolute URL or root-relative.
+ *
+ * The test above only collected `href="/..."`, so it was blind to a *relative*
+ * href — which is exactly how the affiliate CTA shipped: `href="PLACEHOLDER-en-
+ * slack-alternative"` resolved against the page URL to
+ * `https://<site>/en/slack-alternative/PLACEHOLDER-en-slack-alternative`, a 404
+ * on our own domain, while carrying `rel="sponsored nofollow"` and passing every
+ * R8 assertion. A link must either leave the site or be root-relative; anything
+ * else is a destination that depends on the page it sits on.
+ */
+test('every href in dist/ is absolute or root-relative — no page-relative destinations', async () => {
+  const pages = await readdir(dist, { recursive: true, withFileTypes: true });
+  const htmlFiles = pages
+    .filter((entry) => entry.isFile() && entry.name === 'index.html')
+    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name));
+
+  let checked = 0;
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) {
+      if (href === '') continue;
+      assert.ok(
+        href.startsWith('/') || /^https?:\/\//.test(href),
+        `page-relative href "${href}" in ${file} — it resolves against the page URL, not the site root`,
+      );
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, 'no hrefs were verified');
+});
+
+/**
+ * The affiliate CTA is a link only when the destination exists (R8).
+ *
+ * R8 asks for affiliate links with `rel="sponsored nofollow"`. It does not ask
+ * for links to nowhere: a sponsored href that 404s costs the reader a click,
+ * loses the conversion the MVP is measured on (R9) and damages the site's own
+ * reputation for its only outbound commercial element. So while enrollment is
+ * pending the CTA must be inert, and no `Offer` may be claimed in JSON-LD.
+ */
+test('the affiliate CTA links only to a real URL and no Offer is claimed for a placeholder', async () => {
+  const rowsChecked = qualifiedRows;
+  assert.ok(rowsChecked.length > 0);
+
+  for (const row of rowsChecked) {
+    const sitePath = `/${row.locale}/${row.slug}/`;
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    const live = isLiveAffiliateUrl(row.affiliate_url);
+
+    const sponsored = [...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*rel="sponsored nofollow"/g)];
+    if (live) {
+      assert.ok(
+        sponsored.some((m) => m[1] === row.affiliate_url),
+        `${sitePath} has a live affiliate_url but renders no sponsored link to it`,
+      );
+    } else {
+      // Nothing on the page may point at the placeholder token.
+      assert.ok(
+        !html.includes(row.affiliate_url),
+        `${sitePath} ships the placeholder affiliate_url "${row.affiliate_url}" in its HTML`,
+      );
+      assert.equal(
+        sponsored.length,
+        0,
+        `${sitePath} renders ${sponsored.length} sponsored link(s) while enrollment is ${row.affiliate_enrollment} and no URL exists`,
+      );
+      // The reader is told why, and the inert CTA says so in the markup too.
+      assert.match(
+        html,
+        /data-cta-state="enrollment-pending"/,
+        `${sitePath} has no working affiliate URL but renders a live-looking CTA`,
+      );
+      assert.ok(
+        html.includes(resolve(row.locale).enrollmentPending),
+        `${sitePath} does not disclose the pending enrollment`,
+      );
+    }
+
+    // Structured data must not claim an offer whose destination is a placeholder.
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ld, `missing JSON-LD on ${sitePath}`);
+    const graph = JSON.parse(ld[1])['@graph'];
+    const itemList = graph.find((node) => node['@type'] === 'ItemList');
+    if (!live) {
+      assert.equal(
+        itemList,
+        undefined,
+        `${sitePath} claims an ItemList/Offer for a non-existent affiliate URL`,
+      );
+    } else {
+      assert.ok(itemList, `${sitePath} has a live affiliate_url but claims no Offer`);
+    }
+    const offerUrls = graph
+      .flatMap((node) => JSON.stringify(node).match(/"url":"(PLACEHOLDER[^"]*)"/g) ?? [])
+      .map((match) => match.slice(7, -2));
+    assert.deepEqual(offerUrls, [], `${sitePath} leaks a placeholder into JSON-LD: ${offerUrls}`);
+  }
+});
+
 test('every internal hub and sibling link resolves to a file in dist/', async () => {
   const pages = await readdir(dist, { recursive: true, withFileTypes: true });
   const htmlFiles = pages
@@ -225,9 +325,14 @@ test('every page route carries the full R6 wiring', async () => {
       new RegExp(`aria-label="${resolve(row.locale).relatedPagesLabel}"`),
       `related-pages nav on ${sitePath} is not labelled in ${row.locale}`,
     );
-    // affiliate link with the required rel (R8)
-    assert.match(html, /rel="sponsored nofollow"/);
-    assert.ok(html.includes(row.affiliate_url), `affiliate URL missing on ${sitePath}`);
+    // Affiliate wiring (R8). A row with no enrolled program yet cannot have a
+    // live link; the CTA is inert and that is asserted separately. What this
+    // test owns is the case where a link *does* exist: it must be sponsored and
+    // it must be the row's own URL.
+    if (isLiveAffiliateUrl(row.affiliate_url)) {
+      assert.match(html, /rel="sponsored nofollow"/);
+      assert.ok(html.includes(row.affiliate_url), `affiliate URL missing on ${sitePath}`);
+    }
   }
 });
 
@@ -299,12 +404,17 @@ test('every sample-batch affiliate link carries rel="sponsored nofollow" (R8)', 
   for (const row of authored) {
     const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
     const affiliateTags = [...html.matchAll(/<a[^>]*href="[^"]*"[^>]*rel="sponsored nofollow"[^>]*>/g)];
-    assert.ok(affiliateTags.length > 0, `no sponsored affiliate link on /${row.locale}/${row.slug}/`);
+    // Every link that exists must be the row's own affiliate URL and sponsored.
+    // A row whose enrollment is still pending legitimately renders none — a
+    // sponsored link to a placeholder 404 is the defect, not the fix.
     for (const tag of affiliateTags) {
       assert.ok(
         tag[0].includes(row.affiliate_url),
         `sponsored link does not point at the row affiliate_url on /${row.locale}/${row.slug}/`,
       );
+    }
+    if (isLiveAffiliateUrl(row.affiliate_url)) {
+      assert.ok(affiliateTags.length > 0, `no sponsored affiliate link on /${row.locale}/${row.slug}/`);
     }
     // editorial citations are nofollow but never sponsored
     for (const tag of html.match(/<a[^>]*rel="nofollow noopener"[^>]*>/g) ?? []) {

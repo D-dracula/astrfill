@@ -43,7 +43,20 @@ const tools = defineCollection({
         z.object({ program: z.string().min(1), reason: z.string().min(1) }),
       ),
     }),
-    affiliate_url: z.string().min(1),
+    /**
+     * A real tracking URL, or — while enrollment is still `pending` — this row's
+     * own `PLACEHOLDER-<id>` token. The union is explicit rather than
+     * `z.string().min(1)` because a bare placeholder used to satisfy every
+     * structural check and then ship as a clickable `rel="sponsored"` CTA
+     * resolving to a 404 on our own domain. `scripts/validate-data.mjs` enforces
+     * the cross-field half (an `approved` row may not hold the token).
+     */
+    affiliate_url: z
+      .string()
+      .refine(
+        (value) => value.startsWith('PLACEHOLDER-') || z.url().safeParse(value).success,
+        'affiliate_url must be an absolute URL or a PLACEHOLDER-<id> token',
+      ),
     /** Written by Hermes for the U4 sample batch; absent until a row is authored. */
     content: z
       .object({

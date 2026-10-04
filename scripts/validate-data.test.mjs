@@ -9,6 +9,7 @@ import {
   PAGE_MIN,
   assertValidRows,
   evaluateTable,
+  isLiveAffiliateUrl,
   localesWithProgram,
   qualifyRow,
   rankQualified,
@@ -144,6 +145,72 @@ test('language qualification requires a verified program, not just a name', () =
 
 test('duplicate ids fail validation', () => {
   assert.throws(() => assertValidRows([baseRow, { ...baseRow }]), /duplicate id/);
+});
+
+test('a row approved for publishing must carry a real absolute affiliate URL (R8)', () => {
+  // The defect this closes: `PLACEHOLDER-<id>` is a non-empty string, so it
+  // passed every structural check and then shipped as a clickable sponsored CTA
+  // resolving to a 404 on our own domain. Enrollment status and URL must agree.
+  assert.throws(
+    () =>
+      assertValidRows([
+        rowWith({ affiliate_enrollment: 'approved', affiliate_url: 'PLACEHOLDER-en-tool-need' }),
+      ]),
+    /affiliate_url/,
+  );
+  assert.throws(
+    () =>
+      assertValidRows([
+        rowWith({ affiliate_enrollment: 'approved', affiliate_url: '/tool?ref=1' }),
+      ]),
+    /affiliate_url/,
+  );
+  // A live URL on an approved row is accepted.
+  assert.equal(
+    assertValidRows([
+      rowWith({ affiliate_enrollment: 'approved', affiliate_url: 'https://program.example/?ref=1' }),
+    ]),
+    true,
+  );
+});
+
+test('a pending row may carry only its own placeholder token or a real URL', () => {
+  assert.equal(
+    assertValidRows([
+      rowWith({ affiliate_enrollment: 'pending', affiliate_url: 'PLACEHOLDER-en-tool-need' }),
+    ]),
+    true,
+  );
+  // Another row's placeholder token is a copy-paste error and is rejected: a
+  // `startsWith('PLACEHOLDER-')` check would have accepted it.
+  assert.throws(
+    () =>
+      assertValidRows([
+        rowWith({ affiliate_enrollment: 'pending', affiliate_url: 'PLACEHOLDER-en-other-need' }),
+      ]),
+    /affiliate_url/,
+  );
+  // A real URL while still pending is legitimate (approved manually, table not
+  // yet flipped) and must not be rejected.
+  assert.equal(
+    assertValidRows([
+      rowWith({ affiliate_enrollment: 'pending', affiliate_url: 'https://program.example/?ref=1' }),
+    ]),
+    true,
+  );
+});
+
+test('isLiveAffiliateUrl rejects placeholders and relative paths, accepts absolute URLs', () => {
+  assert.equal(isLiveAffiliateUrl('https://program.example/?ref=1'), true);
+  assert.equal(isLiveAffiliateUrl('http://program.example/?ref=1'), true);
+  assert.equal(isLiveAffiliateUrl('PLACEHOLDER-en-tool-need'), false);
+  assert.equal(isLiveAffiliateUrl('/tool?ref=1'), false);
+  assert.equal(isLiveAffiliateUrl('tool?ref=1'), false);
+  assert.equal(isLiveAffiliateUrl(''), false);
+  assert.equal(isLiveAffiliateUrl(undefined), false);
+  // Non-http schemes cannot be an affiliate click destination.
+  assert.equal(isLiveAffiliateUrl('javascript:alert(1)'), false);
+  assert.equal(isLiveAffiliateUrl('mailto:ops@example.com'), false);
 });
 
 test('rankQualified orders by demand descending and is deterministic', () => {

@@ -63,10 +63,20 @@ the batch scales: comparison pages need real editorial content, not bare lists.
    `affiliate_enrollment` to `approved`.
 4. Run `npm run build && npm test`. The pending-enrollment disclosure on each
    page disappears automatically, and the build assertions then require a real
-   non-placeholder URL.
+   non-placeholder URL: an `approved` row carrying a `PLACEHOLDER-<id>` token
+   fails validation, so the status flag and the URL cannot disagree.
 
-The pages currently render an explicit "Enrollment pending" note next to the
-CTA, so a placeholder can never pass as a live referral link.
+Until then the page does **not** render the CTA as a link at all. A pending row's
+`affiliate_url` is the token `PLACEHOLDER-<id>`, which is not a URL; rendering it
+as an `href` produced a `rel="sponsored nofollow"` anchor resolving to a 404 on
+our own domain, and a matching `Offer.url` in the JSON-LD. The CTA is now a
+non-interactive element marked `data-cta-state="enrollment-pending"` carrying the
+localized enrollment note, and no `Offer` is claimed. Substituting real URLs in
+step 2 turns it back into a sponsored anchor with no template edit.
+
+Because R9 is measured on the first affiliate click, a CTA pointing nowhere is
+worse than no CTA: it cannot produce the conversion and it spends the reader's
+trust on the site's only commercial element.
 
 Unverified: Kit (ConvertKit) — `kit.com` is behind anti-bot walls on every fetch
 method, so third-party claims are not cited. No official affiliate page was

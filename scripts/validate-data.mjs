@@ -76,6 +76,39 @@ import path from 'node:path';
 export const PAGE_MIN = 10;
 export const INDEX_MIN = 100;
 
+/**
+ * Is `affiliate_url` a real, absolute http(s) URL?
+ *
+ * Until enrollment is approved a row carries the token `PLACEHOLDER-<id>` in
+ * `affiliate_url`. That token is a non-empty string, so it satisfied every
+ * "affiliate_url is a non-empty string" check and then shipped: the template
+ * rendered it as a clickable `rel="sponsored"` CTA whose relative href resolved
+ * to `https://<site>/<locale>/<slug>/PLACEHOLDER-<id>` — a 404 on our own
+ * domain — and `Seo.astro` put the same string in an `Offer.url` with
+ * `availability: InStock`. A page may only render an affiliate CTA, and
+ * structured data may only claim an offer, when the destination actually
+ * exists. This predicate is the single definition of "exists" and both the
+ * template and the assertions import it, so the three cannot drift apart.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isLiveAffiliateUrl(value) {
+  if (typeof value !== 'string' || value.trim() === '') return false;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+}
+
+/** The placeholder token a not-yet-enrolled row carries, derived from its id. */
+export function placeholderAffiliateUrl(id) {
+  return `PLACEHOLDER-${id}`;
+}
+
 const REQUIRED_FIELDS = [
   'id',
   'locale',
@@ -204,6 +237,29 @@ export function assertValidRows(rows) {
       throw new Error(`${at}: duplicate id "${row.id}"`);
     }
     seenIds.add(row.id);
+
+    /*
+     * `affiliate_url` is either a real absolute URL or this row's own
+     * placeholder token — nothing else. Two failure modes this closes:
+     *
+     *  - `approved` with a placeholder (or any non-URL) would ship a page whose
+     *    only outbound monetization link 404s, while the page tells the reader
+     *    the referral link is live. Enrollment status and URL must agree.
+     *  - A placeholder belonging to a *different* row (e.g. a copy-paste from
+     *    an earlier batch) would pass a `startsWith('PLACEHOLDER-')` check
+     *    while silently mislabelling the row. Deriving the token from the id
+     *    makes the placeholder self-identifying.
+     */
+    if (row.affiliate_enrollment === 'approved' && !isLiveAffiliateUrl(row.affiliate_url)) {
+      throw new Error(
+        `${at}: field "affiliate_url" must be an absolute http(s) URL when affiliate_enrollment is "approved" (got "${row.affiliate_url}")`,
+      );
+    }
+    if (!isLiveAffiliateUrl(row.affiliate_url) && row.affiliate_url !== placeholderAffiliateUrl(row.id)) {
+      throw new Error(
+        `${at}: field "affiliate_url" must be an absolute http(s) URL or exactly "${placeholderAffiliateUrl(row.id)}" (got "${row.affiliate_url}")`,
+      );
+    }
   });
   return true;
 }

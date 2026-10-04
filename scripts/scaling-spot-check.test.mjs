@@ -137,6 +137,71 @@ test('adding a qualified row yields a new URL with no template edits (R7 scaling
 });
 
 /**
+ * A locale whose qualified rows are all below INDEX_MIN emits no hub route —
+ * an indexable sitemap entry whose list is empty is a worse artifact than none.
+ * Its pages still build (PAGE_MIN earned them), and they used to link
+ * `/{locale}/` twice: once in the breadcrumb, once as "all comparisons". Both
+ * resolved to nothing, so the site shipped 404s on its own domain the moment
+ * such a locale appeared. Nothing exercised that state: every committed locale
+ * has an indexable row, so the bug only existed in a configuration the repo had
+ * never built.
+ */
+test('a hub-less locale builds its pages without linking the missing hub', { timeout: 300_000 }, async (t) => {
+  const { workdir, astroEntry } = await isolatedProject(t);
+
+  const dataPath = path.join(workdir, 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(dataPath, 'utf8'));
+
+  // Push every German row below INDEX_MIN, so de has qualified pages and no hub.
+  const probe = rows.map((row) => (row.locale === 'de' ? { ...row, demand_monthly: 45 } : row));
+  const deRows = probe.filter((row) => row.locale === 'de');
+  assert.ok(deRows.length > 0, 'probe needs at least one de row');
+  assert.ok(
+    deRows.every((row) => row.demand_monthly < 100),
+    'probe must put every de row below INDEX_MIN',
+  );
+  await writeFile(dataPath, `${JSON.stringify(probe, null, 2)}\n`);
+
+  const outDir = path.join(workdir, 'dist');
+  const result = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
+
+  // No hub route, and nothing in the sitemap advertises one.
+  assert.equal(existsSync(path.join(outDir, 'de', 'index.html')), false, 'de has no indexable row but a hub was emitted');
+  const sitemap = await readFile(path.join(outDir, 'sitemap-0.xml'), 'utf8').catch(() => '');
+  assert.ok(!sitemap.includes('/de/'), 'the sitemap still advertises /de/');
+
+  // The pages themselves still exist and are still crawlable by URL.
+  for (const row of deRows) {
+    const page = path.join(outDir, 'de', row.slug, 'index.html');
+    assert.ok(existsSync(page), `${row.id} lost its page at PAGE_MIN`);
+    const html = await readFile(page, 'utf8');
+    assert.match(html, /name="robots" content="noindex/, `${row.id} should be noindex`);
+
+    // And the hub link that would 404 is gone: every internal href resolves.
+    assert.ok(!html.includes('href="/de/"'), `${row.id} still links the hub that does not exist`);
+    assert.match(html, /href="\/"/, `${row.id} does not link back to the root picker`);
+
+    const hrefs = [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+    for (const href of hrefs) {
+      if (href.startsWith('/_astro') || href.includes('.')) continue;
+      const clean = href.replace(/^\//, '').replace(/\/$/, '');
+      const target = clean === '' ? path.join(outDir, 'index.html') : path.join(outDir, clean, 'index.html');
+      assert.ok(existsSync(target), `${row.id} links ${href}, which no build produced`);
+    }
+  }
+
+  // Locales that do have indexable rows keep their hubs and hub links.
+  assert.ok(existsSync(path.join(outDir, 'en', 'index.html')), '/en/ lost its hub');
+  const enHtml = await readFile(path.join(outDir, 'en', 'slack-alternative', 'index.html'), 'utf8');
+  assert.match(enHtml, /href="\/en\/"/, '/en/slack-alternative/ lost its hub link');
+});
+
+/**
  * U4 step 1 turns every row's placeholder into a real tracking URL and flips
  * `affiliate_enrollment` to `approved`. That state is the site's *purpose* — R8
  * monetizes through affiliate links alone, R9's success criterion is the first

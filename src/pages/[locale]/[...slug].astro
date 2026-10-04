@@ -25,6 +25,8 @@ interface PageData {
   demandMonthly?: number;
   demandSource?: string;
   indexable?: boolean;
+  /** False when this locale has no hub route (all its rows below INDEX_MIN). */
+  hasHub?: boolean;
   enrollment?: 'pending' | 'approved' | 'rejected';
   content?: PageContent;
   // hub-only
@@ -157,6 +159,12 @@ export async function getStaticPaths() {
           content: row.content,
           siblings,
           alternates,
+          // False when the locale's qualified rows are all below INDEX_MIN and
+          // no hub route was emitted. Its pages still build — PAGE_MIN earned
+          // them — but a link to `/{locale}/` would resolve to nothing: the
+          // breadcrumb and the "all comparisons" link are the two places a
+          // locale-specific URL is hardcoded, and they broke together.
+          hasHub: hubRows.length > 0,
         } as PageData,
       });
     }
@@ -177,7 +185,11 @@ const data = Astro.props as PageData & {
 
 const isHub = data.kind === 'hub';
 const canonicalPath = isHub ? `/${data.locale}/` : `/${data.locale}/${data.slug}/`;
-const hubPath = `/${data.locale}/`;
+// A locale with no hub route has no `/{locale}/` page to link to. Its pages
+// point at the root picker instead, so the breadcrumb and the "all comparisons"
+// link resolve rather than shipping a 404 on our own domain.
+const hasHub = data.hasHub ?? true;
+const hubPath = hasHub ? `/${data.locale}/` : '/';
 const localeRowsForHub = data.localePages ?? [];
 // UI chrome for this page's locale (KD5, R2). A `lang="de"` page whose
 // headings said "Verified demand" was English on a German URL; `src/i18n/ui.ts`
@@ -206,7 +218,7 @@ const hubLead = fill(
   hubCount === 1 ? ui.hubCountLead.one : ui.hubCountLead.many,
   { count: hubCount },
 );
-const hubLabel = fill(ui.allLocaleComparisons, { language });
+const hubLabel = hasHub ? fill(ui.allLocaleComparisons, { language }) : ui.home;
 const hubTitle = fill(ui.hubTitle, { language });
 const hubDescription = fill(ui.hubDescription, {
   language,
@@ -227,7 +239,7 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
       indexable={data.indexable ?? false}
       breadcrumb={[
         { name: ui.home, path: '/' },
-        { name: language, path: hubPath },
+        { name: hasHub ? language : ui.allLanguages, path: hubPath },
         { name: data.title!, path: canonicalPath },
       ]}
       affiliateUrl={affiliateLive ? data.affiliateUrl : undefined}
@@ -256,7 +268,7 @@ const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix 
       <Breadcrumb
         crumbs={[
           { name: ui.home, path: '/' },
-          { name: language, path: hubPath },
+          { name: hasHub ? language : ui.allLanguages, path: hubPath },
           { name: data.title!, path: canonicalPath },
         ]}
         label={ui.breadcrumbLabel}

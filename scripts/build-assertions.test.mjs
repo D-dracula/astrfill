@@ -445,8 +445,16 @@ test('every page route carries the full R6 wiring', async () => {
       new RegExp(`aria-label="${resolve(row.locale).breadcrumbLabel}"`),
       `breadcrumb nav on ${sitePath} is not labelled in ${row.locale}`,
     );
-    // hub + sibling internal links
-    assert.match(html, new RegExp(`href="/${row.locale}/"`), `missing hub link on ${sitePath}`);
+    // Hub + sibling internal links. A locale whose qualified rows are all
+    // noindex emits no hub route (an indexable sitemap entry with an empty list
+    // is a worse artifact than none), so its pages link the root picker instead.
+    const serving = new Set(indexableRows.map((other) => other.locale));
+    const hubPath = serving.has(row.locale) ? `/${row.locale}/` : '/';
+    assert.match(
+      html,
+      new RegExp(`href="${hubPath}"`),
+      `missing ${hubPath === '/' ? 'root' : 'hub'} link on ${sitePath}`,
+    );
     assert.match(
       html,
       new RegExp(`aria-label="${resolve(row.locale).relatedPagesLabel}"`),
@@ -651,10 +659,22 @@ test('every sitemap-listed URL returns a file in dist/', async () => {
 
 // The R7 scaling gate ("add a qualified row → new URL, no template edits") needs a
 // real build, so it lives in scripts/scaling-spot-check.test.mjs. What is checked
-// here is only that each serving locale gets its hub route.
-test('every locale hub route is emitted', () => {
-  for (const locale of new Set(qualifiedRows.map((row) => row.locale))) {
+// here is only which locales get a hub route: one per locale that has at least
+// one *indexable* row. A locale with only noindex rows deliberately gets none.
+test('a hub route is emitted exactly for the locales with indexable rows', () => {
+  const indexableLocales = new Set(indexableRows.map((row) => row.locale));
+  const qualifiedLocales = new Set(qualifiedRows.map((row) => row.locale));
+
+  for (const locale of indexableLocales) {
     assert.ok(fileFor(`/${locale}/`), `missing hub route for locale ${locale}`);
+  }
+  for (const locale of qualifiedLocales) {
+    if (indexableLocales.has(locale)) continue;
+    assert.equal(
+      fileFor(`/${locale}/`),
+      null,
+      `/${locale}/ has no indexable rows but still emits a hub route`,
+    );
   }
 });
 
@@ -667,7 +687,9 @@ test('every locale hub route is emitted', () => {
  */
 test('every non-product page in the sitemap carries canonical, hreflang and JSON-LD', async () => {
   const urls = await sitemapUrls();
-  const servingLocales = [...new Set(qualifiedRows.map((row) => row.locale))].sort();
+  // Hub alternates are emitted for locales that actually ship a hub, i.e. the
+  // indexable set — the same rule the root picker and the sitemap follow.
+  const servingLocales = [...new Set(indexableRows.map((row) => row.locale))].sort();
 
   const nonProductPaths = ['/', ...servingLocales.map((locale) => `/${locale}/`)];
   for (const sitePath of nonProductPaths) {
@@ -772,7 +794,10 @@ test('the root index description names every serving language (R3/R7)', async ()
   const text = normalize(desc[1]);
 
   const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
-  const serving = [...new Set(qualifiedRows.map((row) => row.locale))].sort();
+  // The root picker lists indexable rows only (the KTD8 link-graph rule), so
+  // the description must name exactly that set — not every locale with a
+  // qualified row, which would include locales the picker never shows.
+  const serving = [...new Set(indexableRows.map((row) => row.locale))].sort();
   for (const locale of serving) {
     const name = displayNames.of(locale) ?? locale.toUpperCase();
     assert.ok(text.includes(name), `root description omits the ${locale} language (${name})`);
@@ -955,7 +980,11 @@ test('every nav landmark is labelled in the page language (KD5)', async () => {
   // carry the English defaults; any other locale carrying them is the defect.
   const isEnglishSurface = (sitePath) => sitePath === '/' || sitePath.startsWith('/en/');
 
-  const paths = ['/', ...[...new Set(qualifiedRows.map((r) => r.locale))].map((l) => `/${l}/`)];
+  // Hubs exist only for locales with at least one indexable row, so the hub
+  // list is the indexable set — reading `/${locale}/` for a hub-less locale
+  // throws on a null path rather than asserting anything.
+  const hubLocales = [...new Set(indexableRows.map((r) => r.locale))];
+  const paths = ['/', ...hubLocales.map((l) => `/${l}/`)];
   for (const row of qualifiedRows) paths.push(`/${row.locale}/${row.slug}/`);
 
   const englishLabels = new Set([
@@ -1236,8 +1265,9 @@ test('every page that can monetize discloses it in its own language (R8)', async
     );
   }
 
-  // Hubs are indexable and sit in the sitemap, so they are landing pages too.
-  for (const locale of new Set(qualifiedRows.map((row) => row.locale))) {
+  // Hubs are indexable and sit in the sitemap, so they are landing pages too —
+  // and only indexable locales emit one.
+  for (const locale of new Set(indexableRows.map((row) => row.locale))) {
     const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');
     assert.ok(
       hubHtml.includes(resolve(locale).affiliateDisclosure),

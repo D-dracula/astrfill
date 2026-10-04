@@ -357,6 +357,53 @@ test('the affiliate CTA links only to a real URL and no Offer is claimed for a p
   }
 });
 
+test('no internal link points at a noindex page (KTD8)', async () => {
+  // KTD8 splits the batch in two for a reason: a row below INDEX_MIN still earns
+  // a page (R1's PAGE_MIN tier) but must not spend crawl budget competing with
+  // the pages that do qualify for indexing. The `noindex, follow` meta keeps
+  // those pages *crawlable* rather than dropping them from the graph, so the
+  // meta tag alone does not stop a crawler following a link to them — and this
+  // site links to them from the highest-authority pages it owns.
+  //
+  // Every locale hub listed all of its qualified rows, and every product page
+  // listed all of its siblings, so `/en/` advertised `/en/raycast-alternative/`
+  // (demand 60, noindex) and `/es/` advertised both of its noindex rows. Those
+  // are the pages Google is told to keep out of the index, promoted by the one
+  // internal link surface the plan treats as the crawl path (R6/R7). This is
+  // the same contradiction the hreflang gate above exists to catch, in the
+  // internal-link direction instead of the annotation direction.
+  //
+  // It was invisible to the existing "every internal hub and sibling link
+  // resolves to a file in dist/" test, which checks that links *resolve* — and
+  // these did resolve, correctly. A noindex page is a real page; the defect is
+  // that it should not have been linked, not that the link was broken.
+  if (noindexRows.length === 0) return;
+
+  const noindexPaths = new Set(noindexRows.map((row) => `/${row.locale}/${row.slug}/`));
+
+  // Every page in dist/, indexable or not. A noindex page linking to another
+  // noindex page still spends crawl budget on the excluded set.
+  const pages = await readdir(dist, { recursive: true, withFileTypes: true });
+  const htmlFiles = pages
+    .filter((entry) => entry.isFile() && entry.name === 'index.html')
+    .map((entry) => path.join(entry.parentPath ?? entry.path, entry.name));
+
+  let checked = 0;
+  for (const file of htmlFiles) {
+    const html = await readFile(file, 'utf8');
+    const hrefs = [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+    for (const href of hrefs) {
+      const target = href.split('#')[0];
+      if (!noindexPaths.has(target)) continue;
+      assert.fail(
+        `internal link to the noindex page ${target} in ${path.relative(dist, file)}`,
+      );
+    }
+    checked += 1;
+  }
+  assert.ok(checked > 0, 'no pages were scanned for noindex internal links');
+});
+
 test('every internal hub and sibling link resolves to a file in dist/', async () => {
   const pages = await readdir(dist, { recursive: true, withFileTypes: true });
   const htmlFiles = pages
@@ -674,13 +721,20 @@ test('the root index is a real navigation page, not the U1 placeholder', async (
   assert.doesNotMatch(html, /Placeholder index/i, 'root index still renders the U1 placeholder');
 
   // Every generated page's breadcrumb points "Home" here, so every locale hub
-  // and every qualified page must be reachable from `/`.
+  // and every indexable page must be reachable from `/`.
+  //
+  // The reachable set is the *indexable* rows, not the qualified ones: `/` is an
+  // indexable sitemap entry at the top of the crawl graph, so KTD8 applies to it
+  // like any other navigational surface. It listed all qualified rows, which
+  // promoted every noindex page from the site's highest-authority URL. Asserted
+  // against `indexableRows` for the same reason — the qualified-only expectation
+  // is what the defect looked like from the test's side.
   assert.match(html, /aria-label="Languages"/);
-  const servingLocales = [...new Set(qualifiedRows.map((row) => row.locale))];
+  const servingLocales = [...new Set(indexableRows.map((row) => row.locale))];
   for (const locale of servingLocales) {
     assert.match(html, new RegExp(`href="/${locale}/"`), `root index does not link the ${locale} hub`);
   }
-  for (const row of qualifiedRows) {
+  for (const row of indexableRows) {
     assert.match(
       html,
       new RegExp(`href="/${row.locale}/${row.slug}/"`),
@@ -688,11 +742,21 @@ test('the root index is a real navigation page, not the U1 placeholder', async (
     );
   }
 
+  // And the converse, so the fix cannot be satisfied by simply emptying the
+  // picker: a noindex page must not be advertised here either.
+  for (const row of noindexRows) {
+    assert.doesNotMatch(
+      html,
+      new RegExp(`href="/${row.locale}/${row.slug}/"`),
+      `root index links the noindex page /${row.locale}/${row.slug}/`,
+    );
+  }
+
   // The page count is derived from the gate, so it must match reality.
   assert.match(
     html,
-    new RegExp(`${qualifiedRows.length} comparison`),
-    `root index page count does not match the ${qualifiedRows.length} qualified rows`,
+    new RegExp(`${indexableRows.length} comparison`),
+    `root index page count does not match the ${indexableRows.length} indexable rows`,
   );
 });
 
@@ -802,14 +866,17 @@ test('each locale hub is written in its own language (KD5/R2)', async () => {
   // and they were pure English scaffolding ("All 1 de tool comparison on
   // astrfill"). Each must render its own locale's title, count line and
   // cross-locale labels — endonyms, not bare locale codes.
+  // A hub lists — and therefore counts — the indexable rows only (KTD8: the hub
+  // is an indexable sitemap entry, so it must not promote noindex pages). The
+  // count is derived from `indexableRows` so the expectation matches what the
+  // page is built to render; a qualified-row count fails here for `/en/` (3
+  // qualified, 2 indexable) and that mismatch is the defect, not a flaky test.
   const byLocale = new Map();
-  for (const row of qualifiedRows) {
+  for (const row of indexableRows) {
     byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
   }
 
   for (const [locale, localeRows] of byLocale) {
-    // `readFile` resolves to a Buffer, whose `.slice(start, end)` overload the
-    // type checker flags as deprecated; normalize to text once.
     const html = (await readFile(fileFor(`/${locale}/`), 'utf8')).toString();
     const ui = resolve(locale);
     const endonym = new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale;
@@ -931,8 +998,12 @@ test('every hub string takes its plural from the locale table (KD5)', async () =
   // Assert the built description, for the real page count, with the locale's own
   // plural form. A hardcoded plural fails this the moment a locale drops to one
   // page; this locale is already there, so it fails today.
+  // The count comes from `indexableRows`, matching what the hub lists: the hub
+  // is itself an indexable sitemap entry, so under KTD8 it links the indexable
+  // set only. `/en/` has 3 qualified rows and 2 indexable ones, so a
+  // qualified-derived count fails today and that is the defect, not the test.
   const byLocale = new Map();
-  for (const row of qualifiedRows) {
+  for (const row of indexableRows) {
     byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
   }
 

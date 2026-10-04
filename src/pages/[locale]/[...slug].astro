@@ -64,33 +64,65 @@ export async function getStaticPaths() {
     byLocale.set(row.locale, bucket);
   }
 
+  // KTD8 splits the batch into "earns a page" and "earns indexing", and every
+  // navigational surface below links only the second set. The split is not
+  // cosmetic: `noindex, follow` keeps an excluded page crawlable rather than
+  // dropping it from the graph, so linking one hands a crawler the exact crawl
+  // budget INDEX_MIN exists to withhold — from the hub and from siblings, which
+  // is the internal-link path R6/R7 treat as the crawl route to the pages that
+  // do qualify. `/en/` was advertising `/en/raycast-alternative/` (demand 60)
+  // and `/es/` both of its noindex rows for exactly this reason.
+  //
+  // This filters the *link graph* only. The noindex pages themselves are still
+  // built and still render their own hub and sibling links: R1's PAGE_MIN tier
+  // is what earns them a page, and a row's demand can rise above INDEX_MIN in a
+  // later batch, at which point it rejoins the graph with no template edit.
+  const indexableQualified = qualified.filter((row) => row.indexable);
+  const indexableByLocale = new Map<string, typeof qualified>();
+  for (const row of indexableQualified) {
+    const bucket = indexableByLocale.get(row.locale) ?? [];
+    bucket.push(row);
+    indexableByLocale.set(row.locale, bucket);
+  }
+
   const routes: Route[] = [];
 
+  // A locale whose qualified rows are all below INDEX_MIN gets no hub: an
+  // indexable landing page in the sitemap whose list is empty is a worse
+  // artifact than no hub at all — it advertises a language the site has nothing
+  // indexable to show for. Its pages still build, unlinked.
   for (const [locale, localeRows] of byLocale) {
+    const hubRows = indexableByLocale.get(locale) ?? [];
+
     // Hub route: empty slug resolves to `/{locale}/` (R6 internal links).
-    routes.push({
-      locale,
-      slug: '',
-      data: {
-        kind: 'hub',
+    if (hubRows.length > 0) {
+      routes.push({
         locale,
-        localePages: localeRows.map((row) => ({
-          title: row.title,
-          path: `/${row.locale}/${row.slug}/`,
-        })),
-        // Hubs are indexable and appear in the sitemap, so they carry the same
-        // SEO wiring as product pages: canonical + one hreflang per serving
-        // locale. Without this the sitemap advertised hub URLs whose canonical
-        // and alternates were undefined.
-        hubAlternates: [...byLocale.keys()]
-          .sort()
-          .map((other) => ({ locale: other, href: `/${other}/` })),
-      } as PageData,
-    });
+        slug: '',
+        data: {
+          kind: 'hub',
+          locale,
+          localePages: hubRows.map((row) => ({
+            title: row.title,
+            path: `/${row.locale}/${row.slug}/`,
+          })),
+          // Hubs are indexable and appear in the sitemap, so they carry the same
+          // SEO wiring as product pages: canonical + one hreflang per serving
+          // locale. Without this the sitemap advertised hub URLs whose canonical
+          // and alternates were undefined. Only locales that actually ship a hub
+          // are named: pointing an alternate at a hub route that was not emitted
+          // is the broken-cluster defect the x-default fix addressed.
+          hubAlternates: [...indexableByLocale.keys()]
+            .sort()
+            .map((other) => ({ locale: other, href: `/${other}/` })),
+        } as PageData,
+      });
+    }
 
     for (const row of localeRows) {
-      // Sibling pages of the same locale (R6 internal links).
-      const siblings = localeRows
+      // Sibling pages of the same locale (R6 internal links), indexable only —
+      // see the KTD8 note above.
+      const siblings = (indexableByLocale.get(locale) ?? [])
         .filter((other) => other.id !== row.id)
         .map((other) => ({
           title: other.title,

@@ -21,15 +21,22 @@ import { languageName } from '../i18n/ui.mjs';
 const entries = await getCollection('tools');
 const qualified = rankQualified(evaluateTable(entries.map((entry) => entry.data)));
 
+// The picker is the top of the internal-link graph and sits in the sitemap, so
+// it links the indexable set only — the same KTD8 rule the locale hubs and the
+// sibling lists follow. Every locale here still ships at least one indexable
+// row today; a locale that stops qualifying for indexing drops out of the
+// picker along with its hub, rather than being listed with nothing to offer.
+const indexable = qualified.filter((row) => row.indexable);
+
 const byLocale = new Map<string, typeof qualified>();
-for (const row of qualified) {
+for (const row of indexable) {
   byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
 }
 
 // Sorted by locale code so the render order is deterministic regardless of the
 // order rows happen to sit in the table (KTD3).
 const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
-const totalPages = qualified.length;
+const totalPages = indexable.length;
 const pageWord = totalPages === 1 ? 'comparison' : 'comparisons';
 const languageWord = locales.length === 1 ? 'language' : 'languages';
 

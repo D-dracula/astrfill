@@ -477,51 +477,61 @@
     "affiliate_program_source": "Program terms, commission and approval criteria read from each program's official affiliate page on 2026-10-03. Enrollment not yet submitted: requires account and payout details held by the operator. Programs with a traffic or audience floor are excluded from the launch batch because the site has zero traffic.",
     "affiliate_url": "PLACEHOLDER-es-cursor-alternativa",
     "content": {
-      "intro": "Cursor sigue siendo un editor excelente, pero su modelo de créditos ligados al consumo de API hizo que algunos equipos pasaran de una cuota fija a un gasto mensual impredecible. Las alternativas de este listado responden a tres necesidades distintas: precio previsible, integración con el IDE existente y opciones autoalojadas para datos regulados.",
+      "intro": "Cursor sigue siendo un editor excelente, pero su modelo de créditos ligados al consumo hizo que algunos equipos pasen de una cuota fija a un gasto mensual impredecible. Las alternativas de este listado resuelven ese problema de forma distinta: Copilot y Trae incluyen un saldo de uso explícito dentro del plan, y Zed separa el editor —gratis e ilimitado— del servicio de IA, que se factura aparte. Todos los precios de abajo están leídos de las páginas oficiales de cada producto el 2026-10-04.",
       "picks": [
         {
           "name": "GitHub Copilot",
-          "url": "https://github.com/features/copilot",
-          "pricing": "Pago por asiento dentro del ecosistema de GitHub, sin créditos de consumo",
-          "best_for": "Equipos que ya usan GitHub y quieren asistencia de IA sin cambiar de editor"
+          "url": "https://github.com/features/copilot/plans",
+          "pricing": "Free: 0 USD con 2000 completados al mes; Pro 10 USD por usuario y mes con completados ilimitados, selección de modelo y 15 USD de créditos mensuales; Pro+ 39 USD por usuario y mes con modelos premium, audit logs y 70 USD de créditos; Max 100 USD por usuario y mes",
+          "best_for": "Equipos que ya viven en GitHub y quieren un plan con saldo de créditos incluido y sin sorpresas de facturación"
         },
         {
-          "name": "Windsurf",
-          "url": "https://windsurf.com/",
-          "pricing": "Planes gratuitos y de pago con límites de uso explícitos",
-          "best_for": "Desarrolladores que buscan un editor nativo con IA y una opción gratuita consistente"
+          "name": "Zed",
+          "url": "https://zed.dev/pricing",
+          "pricing": "Personal 0 USD de forma permanente, con 2000 predicciones de edición aceptadas y uso ilimitado con tus propias API keys o agentes externos; Pro 10 USD al mes con predicciones ilimitadas y 5 USD de tokens incluidos, y uso facturado a partir de ahí; Business 30 USD por asiento y mes con políticas de modelos y control de datos a nivel de organización",
+          "best_for": "WQuem ya tiene sus propias claves de API y solo quiere el editor, sin pagar un plan de IA completo"
         },
         {
-          "name": "Cline",
-          "url": "https://cline.bot/",
-          "pricing": "Extensión de código abierto que se factura con tus propias claves de modelo",
-          "best_for": "Autonomía sobre el gasto y los datos: se conecta a los endpoints que tú elijas"
+          "name": "Trae",
+          "url": "https://trae.ai/pricing",
+          "pricing": "Free 0 USD con uso limitado y autocompletado limitado; Pro 20 USD al mes con 20 USD de uso, autocompletado ilimitado y hasta 10 tareas cloud concurrentes; Pro+ 60 USD al mes con 60 USD de uso y 15 tareas; Ultra 200 USD al mes con 200 USD de uso, acceso anticipado a modelos y 20 tareas",
+          "best_for": "Quien quiere un saldo de uso mensual amplio y un límite alto de concurrencia para agentes en la nube"
         }
       ],
       "faq": [
         {
-          "q": "¿Por qué se busca una alternativa a Cursor?",
-          "a": "El plan Pro se mantuvo cerca de 20 USD al mes, pero los flujos de trabajo agénticos intensivos dispararon el gasto real de algunos usuarios, y el lanzamiento del modelo de créditos provocó una disculpa pública y reembolsos en julio de 2025."
+          "q": "¿Cuál es la alternativa más barata a Cursor?",
+          "a": "Zed en su plan Personal cuesta 0 USD y sigue siendo ilimitado siempre que apuntes a tus propias claves de API o a agentes externos como Claude Agent o Codex CLI. Si prefieres modelos alojados por el proveedor, Copilot Pro a 10 USD por usuario y mes es la entrada más barata con servicio incluido."
         },
         {
-          "q": "¿Qué alternativa sirve para datos regulados?",
-          "a": "Cursor es una herramienta conectada a la nube y el código viaja a la infraestructura del proveedor del modelo. Las opciones autoalojadas o las extensiones que usan tus propias claves eliminan ese bloqueo."
+          "q": "¿Qué diferencia hay entre un saldo de créditos y uso ilimitado?",
+          "a": "Copilot Pro incluye 15 USD de créditos al mes y Pro+ 70 USD; Trae ata el uso al plan (20, 60 o 200 USD al mes según el nivel). En ambos casos, superar el saldo incluido cambia la factura. Zed funciona al revés: el editor no tiene límite y los tokens se pagan aparte a partir de los 5 USD incluidos en Pro."
         },
         {
-          "q": "¿Hace falta cambiar de editor?",
-          "a": "No necesariamente: una extensión como Cline o Copilot añade la asistencia al IDE existente sin obligar al equipo a migrar de editor."
+          "q": "¿Puedo usar mi propia clave de API en lugar de pagar el plan del editor?",
+          "a": "Sí, y esa es precisamente la diferencia de Zed: su plan Personal es gratuito e ilimitado con claves propias. En Copilot y Trae las claves propias no son el camino previsto, porque sus planes venden acceso a modelos alojados con un saldo de uso incluido."
         }
       ],
       "sources": [
         {
-          "label": "Las Mejores Alternativas a Cursor en 2026: 11 Herramientas de Programación con AI",
-          "url": "https://resources.rework.com/es/tools/dev-tools/best-cursor-alternatives",
-          "retrieved": "2026-10-03"
+          "label": "GitHub Copilot — plans and pricing (Free 0 USD, Pro 10 USD, Pro+ 39 USD, Max 100 USD por usuario y mes)",
+          "url": "https://github.com/features/copilot/plans",
+          "retrieved": "2026-10-04"
         },
         {
-          "label": "Alternativas a Cursor",
-          "url": "https://alternativasia.com/alternatives-to/cursor",
-          "retrieved": "2026-10-03"
+          "label": "Zed — pricing (Personal 0 USD, Pro 10 USD con 5 USD de tokens, Business 30 USD por asiento y mes)",
+          "url": "https://zed.dev/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Trae — pricing (Free, Pro 20 USD, Pro+ 60 USD, Ultra 200 USD con uso incluido)",
+          "url": "https://trae.ai/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Cursor — pricing (Hobby Free, Individual desde 20 USD, Teams desde 40 USD por usuario y mes)",
+          "url": "https://cursor.com/pricing",
+          "retrieved": "2026-10-04"
         }
       ]
     },
@@ -698,6 +708,60 @@
         {
           "program": "Kinsta",
           "reason": "rejects sites under construction and, per their FAQ, 'websites that display lists of tools or services with no further information'"
+        }
+      ]
+    },
+    "content": {
+      "intro": "Granola funciona a partir de las notas que tú escribes y del audio de tu propio dispositivo, sin bot visible en la llamada. Cuando buscas alternativa, lo que más pesa no es la transcripción en sí, sino cuánto cobran por el resumen y por el almacenamiento. Los tres servicios de abajo publican sus límites gratuitos con claridad, y son esos límites —no el precio— los que deciden si te sirven. Precios leídos de las páginas oficiales el 2026-10-04.",
+      "picks": [
+        {
+          "name": "Fathom",
+          "url": "https://fathom.video/pricing",
+          "pricing": "Free: grabaciones, resúmenes instantáneos e integraciones con LLMs sin coste y sin límite de tiempo anunciado; Team 15 USD por usuario al mes con 2 usuarios como mínimo, reuniones capturadas y resúmenes ilimitados; Business 25 USD por usuario al mes con sincronización de campos de CRM y métricas de coaching; las cuentas de equipo tienen garantía de 90 días",
+          "best_for": "Equipos pequeños que quieren empezar gratis sin tope mensual de transcripción y pagar después por usuario"
+        },
+        {
+          "name": "Otter.ai",
+          "url": "https://otter.ai/pricing",
+          "pricing": "Basic Free con 300 minutos de transcripción al mes, transcripción en vivo e identificación de hablantes; Pro 8,33 USD por usuario al mes facturado anualmente, con 1200 minutos de grabación dentro de la app, hasta 90 minutos por reunión y almacenamiento ilimitado; Business 19,99 USD por usuario al mes con reuniones y grabaciones ilimitadas, hasta 4 horas por reunión y 3 reuniones concurrentes",
+          "best_for": "Quien necesita colaboración en vivo durante la reunión y un límite explícito de minutos al mes"
+        },
+        {
+          "name": "Fireflies.ai",
+          "url": "https://fireflies.ai/pricing",
+          "pricing": "Free: transcripción ilimitada, resúmenes de IA limitados, 400 minutos de almacenamiento por equipo y 20 créditos de IA; Pro 10 USD por asiento al mes facturado anualmente (18 USD al mes) con resúmenes ilimitados y 8000 minutos de almacenamiento por asiento",
+          "best_for": "Equipos de ventas que convierten cada reunión en datos y necesitan búsqueda y créditos de IA por encima de la transcripción"
+        }
+      ],
+      "faq": [
+        {
+          "q": "¿Cuál de las tres tiene el plan gratuito más generoso?",
+          "a": "Depende de qué te importe. Fathom no anuncia límite de tiempo en su plan gratuito y entrega resúmenes instantáneos; Otter da 300 minutos al mes; Fireflies da transcripción ilimitada pero solo 400 minutos de almacenamiento por equipo y 20 créditos de IA."
+        },
+        {
+          "q": "¿Por qué el precio por usuario cambia tanto entre servicios?",
+          "a": "Porque no todos cobran por lo mismo. Fathom y Otter venden minutos o reuniones como unidad principal; Fireflies y Fathom venden también resumen y almacenamiento, que es lo que más se encarece cuando el equipo pasa de diez a treinta reuniones al mes."
+        },
+        {
+          "q": "¿Alguna de estas herramientas pone un bot visible en la reunión?",
+          "a": "Las tres se integran con Zoom, Microsoft Teams y Google Meet, así que la grabación ocurre dentro de la plataforma de la reunión. La diferencia con Granola no está en el bot sino en de dónde sale el audio: Granola usa el audio de tu dispositivo y no aparece como participante visible."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Fathom — pricing (Free sin coste, Team 15 USD, Business 25 USD por usuario al mes)",
+          "url": "https://fathom.video/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Otter.ai — pricing (Basic Free 300 min, Pro 8,33 USD, Business 19,99 USD por usuario y mes)",
+          "url": "https://otter.ai/pricing",
+          "retrieved": "2026-10-04"
+        },
+        {
+          "label": "Fireflies.ai — pricing (Free con 400 min de almacenamiento por equipo, Pro 10 USD por asiento al mes anual)",
+          "url": "https://fireflies.ai/pricing",
+          "retrieved": "2026-10-04"
         }
       ]
     }

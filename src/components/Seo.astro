@@ -22,10 +22,22 @@ interface Props {
   affiliateUrl?: string;
   alternates: Alternate[];
   faq?: { q: string; a: string }[];
+  // The URL `x-default` designates. Defaults to the root language picker `/`.
+  xDefaultPath?: string;
 }
 
-const { title, description, canonicalPath, locale, indexable, breadcrumb, affiliateUrl, alternates, faq = [] } =
-  Astro.props;
+const {
+  title,
+  description,
+  canonicalPath,
+  locale,
+  indexable,
+  breadcrumb,
+  affiliateUrl,
+  alternates,
+  faq = [],
+  xDefaultPath = '/',
+} = Astro.props;
 
 // The origin comes from `site` in astro.config.mjs (SITE_URL, overridable by
 // the SITE_URL env var at deploy time). There is no hardcoded fallback: a
@@ -97,5 +109,13 @@ const jsonLd = {
 }
 <link rel="canonical" href={canonical} />
 {alternates.map((alt) => <link rel="alternate" hreflang={alt.locale} href={new URL(alt.href, site).href} />)}
-<link rel="alternate" hreflang="x-default" href={new URL(canonicalPath, site).href} />
+{/*
+  `x-default` is the fallback for every locale with no matching alternate, so
+  it must be the same URL across the whole cluster. It used to be this page's
+  own canonical, which gave `/en/granola-alternative/`, `/es/granola-alternativa/`
+  and `/es/` three different x-defaults for one content set — the shape Google
+  rejects, which voids the cluster's hreflang signals. The root language picker
+  is the honest fallback: it is the one URL that genuinely links every locale.
+*/}
+<link rel="alternate" hreflang="x-default" href={new URL(xDefaultPath, site).href} />
 <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />

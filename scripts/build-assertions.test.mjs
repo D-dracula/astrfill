@@ -122,6 +122,14 @@ test('shared pages carry hreflang alternates for each locale serving them', asyn
         );
       }
       assert.match(html, /hreflang="x-default"/);
+      // The cluster members must agree on one x-default, or the hreflang set
+      // is invalid and Google ignores every alternate on it. This is the
+      // assertion that could have caught the self-referencing x-default.
+      assert.match(
+        html,
+        new RegExp(`<link rel="alternate" hreflang="x-default" href="${SITE_URL}/"\\s*/?>`),
+        `${row.locale}/${row.slug} points x-default at itself; a cluster must share one fallback`,
+      );
     }
   }
 });
@@ -382,6 +390,16 @@ test('every non-product page in the sitemap carries canonical, hreflang and JSON
       assert.match(html, new RegExp(`hreflang="${locale}"`), `${sitePath} missing hreflang=${locale}`);
     }
     assert.match(html, /hreflang="x-default"/, `${sitePath} missing x-default`);
+
+    // `x-default` must be the ONE cluster-wide fallback, not each page's own
+    // canonical. It used to be the canonical, which shipped three different
+    // x-defaults for the same content set — the shape Google discards, voiding
+    // the hreflang cluster the alternates above were built to declare.
+    assert.match(
+      html,
+      new RegExp(`<link rel="alternate" hreflang="x-default" href="${SITE_URL}/"\\s*/?>`),
+      `${sitePath} must point x-default at the root language picker, not at itself`,
+    );
 
     const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     assert.ok(ld, `${sitePath} has no JSON-LD`);

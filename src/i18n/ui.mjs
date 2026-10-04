@@ -30,7 +30,13 @@
  * @property {string} questionsHeading
  * @property {string} sourcesHeading
  * @property {string} hubTitle Hub page heading, e.g. "Deutsch Tool-Alternativen".
- * @property {string} hubDescription Hub page meta description: `{count}`, `{language}`, `{suffix}`.
+ * @property {string} hubDescription Hub page meta description: `{lead}`, `{language}`, `{suffix}`.
+ * @property {{ one: string, many: string }} hubCountLead Determiner *and* count for `hubDescription`
+ *   ("All {count}", "Las {count}", "Alle {count}"). It is one unit rather than a bare word plus a
+ *   separate `{count}` because all three languages make the numeral itself agree: English and
+ *   Spanish drop the digit entirely in the singular ("The one English tool comparison", "La única
+ *   comparativa"), and German drops the determiner instead ("1 Tool-Vergleich"). Passing `{count}`
+ *   separately made "Nur ein 1 Tool-Vergleich" unavoidable.
  * @property {string} hubCountLine Hub page body line: `{count}` comparisons in this language.
  * @property {{ one: string, many: string }} hubCountSuffix Plural suffix for `hubCountLine`.
  *   German needs "Vergleich"/"Vergleiche", which no single `s` suffix can express.
@@ -61,7 +67,8 @@ const EN = {
   sourcesHeading: 'Sources',
   hubTitle: '{language} tool alternatives, compared on evidence',
   hubDescription:
-    'All {count} {language} tool comparison{suffix} on astrfill. Every page here cleared a verified search-demand check, with pricing read from the vendors\u2019 own pages.',
+    '{lead} {language} tool comparison{suffix} on astrfill. Every page here cleared a verified search-demand check, with pricing read from the vendors\u2019 own pages.',
+  hubCountLead: { one: 'The one', many: 'All {count}' },
   hubCountLine:
     '{count} comparison{suffix} in this language. Every one cleared a verified search-demand check before it was published.',
   hubCountSuffix: { one: '', many: 's' },
@@ -92,7 +99,8 @@ const ES = {
   sourcesHeading: 'Fuentes',
   hubTitle: 'Alternativas de herramientas en {language}, comparadas con datos',
   hubDescription:
-    'Las {count} comparativa{suffix} de herramientas en {language} de astrfill. Cada página superó una verificación de demanda de búsqueda, con los precios leídos de las páginas de los propios proveedores.',
+    '{lead} comparativa{suffix} de herramientas en {language} de astrfill. Cada página superó una verificación de demanda de búsqueda, con los precios leídos de las páginas de los propios proveedores.',
+  hubCountLead: { one: 'La única', many: 'Las {count}' },
   hubCountLine:
     '{count} comparativa{suffix} en este idioma. Cada una superó una verificación de demanda de búsqueda antes de publicarse.',
   hubCountSuffix: { one: '', many: 's' },
@@ -123,7 +131,8 @@ const DE = {
   sourcesHeading: 'Quellen',
   hubTitle: 'Tool-Alternativen auf {language}, nach Belegen verglichen',
   hubDescription:
-    'Alle {count} Tool-Vergleich{suffix} auf {language} bei astrfill. Jede Seite hat eine geprüfte Suchnachfrage bestanden, die Preise stammen von den Preisseiten der Anbieter selbst.',
+    '{lead} Tool-Vergleich{suffix} auf {language} bei astrfill. Jede Seite hat eine geprüfte Suchnachfrage bestanden, die Preise stammen von den Preisseiten der Anbieter selbst.',
+  hubCountLead: { one: '1', many: 'Alle {count}' },
   hubCountLine:
     '{count} Vergleich{suffix} in dieser Sprache. Jeder hat vor der Veröffentlichung eine geprüfte Suchanfragen-Nachfrage bestanden.',
   hubCountSuffix: { one: '', many: 'e' },

@@ -941,6 +941,7 @@ test('every hub string takes its plural from the locale table (KD5)', async () =
     const endonym = languageName(locale);
     const count = localeRows.length;
     const suffix = count === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many;
+    const lead = fill(count === 1 ? ui.hubCountLead.one : ui.hubCountLead.many, { count });
     const html = await readFile(fileFor(`/${locale}/`), 'utf8');
     const desc = html.match(/name="description" content="([^"]*)"/);
     assert.ok(desc, `/${locale}/ has no meta description`);
@@ -949,12 +950,53 @@ test('every hub string takes its plural from the locale table (KD5)', async () =
       ui.hubDescription.includes('{suffix}'),
       `${locale} hubDescription hardcodes its plural instead of using {suffix}: "${ui.hubDescription}"`,
     );
-    const expected = fill(ui.hubDescription, { count, language: endonym, suffix });
+    const expected = fill(ui.hubDescription, { language: endonym, lead, suffix });
     assert.equal(
       normalize(desc[1]),
       normalize(expected),
       `/${locale}/ description does not use the ${locale} plural for ${count} page(s)`,
     );
+
+    // A plural determiner in front of the digit 1 is a grammatical impossibility
+    // in all three locales ("All 1 …", "Las 1 …", "Alle 1 …"), and it ships in
+    // the meta description of an indexable page. Assert it directly, against the
+    // built page and against the locale's *own* plural forms, rather than by
+    // rebuilding the expected string from the table — the rebuild agrees with
+    // the page by construction and so cannot catch a table and a template that
+    // are both wrong in the same way. `/de/` has exactly one qualified row
+    // today, so this fails on the current build rather than on a hypothetical.
+    assert.ok(
+      desc[1].includes(lead) === true,
+      `/${locale}/ description does not carry its own ${locale} determiner-and-count "${lead}": "${desc[1]}"`,
+    );
+    // And no determiner followed by a redundant digit: "ein 1 Tool-Vergleich" is
+    // as wrong as "Alle 1". The lead is the locale's, so this checks the string
+    // the locale actually ships rather than a guess about its grammar.
+    assert.ok(
+      !/\b(ein|eine|one|una|única)\s+1\b/i.test(desc[1]),
+      `/${locale}/ description puts a determiner in front of the digit 1: "${desc[1]}"`,
+    );
+    // And the plural lead appears only when the count justifies it. Stated as
+    // a two-way property so neither direction can pass silently: no plural
+    // determiner at one page, and the locale's own plural determiner above one.
+    const pluralLeadRendered = ui.hubCountLead.many.replace('{count}', String(count));
+    assert.equal(
+      desc[1].includes(pluralLeadRendered),
+      count > 1,
+      `/${locale}/ description ${count > 1 ? 'omits' : 'keeps'} the plural lead "${pluralLeadRendered}" at ${count} page(s): "${desc[1]}"`,
+    );
+
+    // The lead must be a determiner, not the bare numeral. Deriving the expected
+    // lead from the table cannot catch a lead that *is* only the count: setting
+    // `many: '{count}'` renders "3 English tool comparisons" and satisfies the
+    // equality above while the determiner is simply gone. So assert
+    // independently that the plural lead carries a word besides the number.
+    const leadWords = ui.hubCountLead.many.replace('{count}', '').match(/[A-Za-zÀ-ÿ]+/g) ?? [];
+    assert.ok(
+      leadWords.length > 0,
+      `${locale} hubCountLead.many carries no determiner, only a numeral: "${ui.hubCountLead.many}"`,
+    );
+
     // Same rule for the visible count line, so the two cannot drift apart.
     const countLine = fill(ui.hubCountLine, { count, suffix });
     assert.ok(

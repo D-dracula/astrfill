@@ -162,11 +162,23 @@ const hubCount = localeRowsForHub.length;
 // Tool-Vergleiche" and a single-page Spanish locale would have read "Las 1
 // comparativas". One rule, from `resolve(locale)`, for both strings.
 const hubSuffix = hubCount === 1 ? ui.hubCountSuffix.one : ui.hubCountSuffix.many;
+// The leading determiner pluralizes too, and it ships in the meta description
+// of an indexable page. `hubCountSuffix` fixed the noun, which left `/de/`
+// rendering "Alle 1 Tool-Vergleich auf Deutsch" — a plural determiner in front
+// of a singular noun and the digit 1. "All 1 English tool comparison" and
+// "Las 1 comparativa" are the same defect in the other two locales, which no
+// assertion could see: every one of them rebuilt the expected description from
+// the same strings the page was rendered from, so agreeing with each other was
+// the only thing they ever checked.
+const hubLead = fill(
+  hubCount === 1 ? ui.hubCountLead.one : ui.hubCountLead.many,
+  { count: hubCount },
+);
 const hubLabel = fill(ui.allLocaleComparisons, { language });
 const hubTitle = fill(ui.hubTitle, { language });
 const hubDescription = fill(ui.hubDescription, {
-  count: hubCount,
   language,
+  lead: hubLead,
   suffix: hubSuffix,
 });
 const hubCountLine = fill(ui.hubCountLine, { count: hubCount, suffix: hubSuffix });

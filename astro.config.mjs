@@ -21,12 +21,22 @@ export const SITE_URL = (process.env.SITE_URL ?? 'https://example.com').replace(
  * Paths whose validation flags are `indexable: false` (KTD8). They render with
  * a `noindex` meta and are excluded from the sitemap so crawl budget stays on
  * the validated pages (R1/KD7).
+ *
+ * Evaluated ONCE at module load (KTD3 single source of truth is the data
+ * table, not the number of times we read it). The sitemap integration calls
+ * its filter once per generated URL, so a per-call `loadNoindexPaths()`
+ * re-parses and re-validates the entire table for every page — O(n²) in the
+ * page count. Measured on the VPS, 2026-10-04: 2,000 pages took 215 s with a
+ * per-call evaluation and 39 s with this memoized set (5.6x). See
+ * `docs/infrastructure-research-2026-10-04.md`.
  */
-function loadNoindexPaths() {
+function loadNoindexSet() {
   const rows = JSON.parse(readFileSync(new URL('./data/tools.json', import.meta.url), 'utf8'));
   const qualified = rankQualified(evaluateTable(rows));
   return new Set(qualified.filter((row) => !row.indexable).map((row) => `/${row.locale}/${row.slug}/`));
 }
+
+const noindexPaths = loadNoindexSet();
 
 export default defineConfig({
   site: SITE_URL,
@@ -45,7 +55,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // The sitemap is built from `site`, so page URLs already carry SITE_URL.
-      filter: (page) => !loadNoindexPaths().has(new URL(page).pathname),
+      filter: (page) => !noindexPaths.has(new URL(page).pathname),
     }),
   ],
   vite: {

@@ -200,6 +200,7 @@ const hubCountLine = fill(ui.hubCountLine, {
           { name: language, path: hubPath },
           { name: data.title!, path: canonicalPath },
         ]}
+        label={ui.breadcrumbLabel}
       />
     )}
 
@@ -305,7 +306,7 @@ const hubCountLine = fill(ui.hubCountLine, {
             ))}
           </ul>
 
-          <nav aria-label="Related pages" class="mt-10">
+          <nav aria-label={ui.relatedPagesLabel} class="mt-10">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
               {ui.hubElsewhereHeading}
             </h2>
@@ -329,7 +330,13 @@ const hubCountLine = fill(ui.hubCountLine, {
     }
 
     {!isHub && (
-      <RelatedLinks hubPath={hubPath} hubLabel={hubLabel} heading={ui.relatedHeading} siblings={data.siblings ?? []} />
+      <RelatedLinks
+      hubPath={hubPath}
+      hubLabel={hubLabel}
+      heading={ui.relatedHeading}
+      label={ui.relatedPagesLabel}
+      siblings={data.siblings ?? []}
+    />
     )}
   </main>
 </BaseLayout>

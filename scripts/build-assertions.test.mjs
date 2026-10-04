@@ -162,10 +162,18 @@ test('every page route carries the full R6 wiring', async () => {
     assert.ok(types.includes('WebPage'), `no WebPage on ${sitePath}`);
 
     // breadcrumb nav
-    assert.match(html, /aria-label="Breadcrumb"/);
+    assert.match(
+      html,
+      new RegExp(`aria-label="${resolve(row.locale).breadcrumbLabel}"`),
+      `breadcrumb nav on ${sitePath} is not labelled in ${row.locale}`,
+    );
     // hub + sibling internal links
     assert.match(html, new RegExp(`href="/${row.locale}/"`), `missing hub link on ${sitePath}`);
-    assert.match(html, /aria-label="Related pages"/);
+    assert.match(
+      html,
+      new RegExp(`aria-label="${resolve(row.locale).relatedPagesLabel}"`),
+      `related-pages nav on ${sitePath} is not labelled in ${row.locale}`,
+    );
     // affiliate link with the required rel (R8)
     assert.match(html, /rel="sponsored nofollow"/);
     assert.ok(html.includes(row.affiliate_url), `affiliate URL missing on ${sitePath}`);
@@ -593,6 +601,51 @@ test('each locale hub is written in its own language (KD5/R2)', async () => {
     assert.ok(
       !/>\s*(DE|ES|EN)\s*</.test(html),
       `/${locale}/ still labels its own nav with a bare locale code`,
+    );
+  }
+});
+
+test('every nav landmark is labelled in the page language (KD5)', async () => {
+  // `aria-label` is announced verbatim by screen readers, so a nav labelled
+  // "Breadcrumb" or "Related pages" on a `lang="de"` page is English chrome on a
+  // German URL — invisible in the rendered text the previous run inspected, and
+  // therefore missed by it. Labels come from the same `resolve()` table as the
+  // visible headings, and this asserts no nav keeps the English default.
+  // A page is exempt only if it is *served in English*: `/` (the x-default
+  // language picker, `lang="en"`) and every `/en/…` route. Those legitimately
+  // carry the English defaults; any other locale carrying them is the defect.
+  const isEnglishSurface = (sitePath) => sitePath === '/' || sitePath.startsWith('/en/');
+
+  const paths = ['/', ...[...new Set(qualifiedRows.map((r) => r.locale))].map((l) => `/${l}/`)];
+  for (const row of qualifiedRows) paths.push(`/${row.locale}/${row.slug}/`);
+
+  const englishLabels = new Set([
+    ENGLISH_UI.breadcrumbLabel,
+    ENGLISH_UI.relatedPagesLabel,
+    'Languages',
+  ]);
+
+  for (const sitePath of paths) {
+    const html = await readFile(fileFor(sitePath), 'utf8');
+    const labels = [...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
+    assert.ok(labels.length > 0, `${sitePath} has no nav landmarks to check`);
+    for (const label of labels) {
+      if (isEnglishSurface(sitePath)) continue;
+      assert.ok(
+        !englishLabels.has(label),
+        `${sitePath} still labels a nav "${label}" in English`,
+      );
+    }
+  }
+
+  // Positive check: each localized label actually reaches the page.
+  for (const row of qualifiedRows) {
+    const ui = resolve(row.locale);
+    const html = await readFile(fileFor(`/${row.locale}/${row.slug}/`), 'utf8');
+    assert.ok(html.includes(`aria-label="${ui.breadcrumbLabel}"`), `/${row.locale}/ breadcrumb label missing`);
+    assert.ok(
+      html.includes(`aria-label="${ui.relatedPagesLabel}"`),
+      `/${row.locale}/ related-pages label missing`,
     );
   }
 });

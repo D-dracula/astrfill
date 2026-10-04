@@ -6,12 +6,14 @@ interface Crumb {
 
 interface Props {
   crumbs: Crumb[];
+  /** Localized `aria-label` (`src/i18n/ui.mjs`); defaults to English. */
+  label?: string;
 }
 
-const { crumbs } = Astro.props;
+const { crumbs, label = 'Breadcrumb' } = Astro.props;
 ---
 
-<nav aria-label="Breadcrumb" class="text-sm text-slate-600">
+<nav aria-label={label} class="text-sm text-slate-600">
   <ol class="flex flex-wrap gap-2">
     {
       crumbs.map((crumb, index) => (

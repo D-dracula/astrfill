@@ -6,35 +6,12 @@
  * to be hardcoded English inside `[locale]/[...slug].astro`, which meant a page
  * carrying `lang="de"` shipped headings like "Verified demand" and "The
  * shortlist" in English. That is the multilingual targeting the site exists for
- * (KD5) failing on the pages R2 qualified.
- *
- * Strings live here rather than in the template so the locale table has one
- * auditable surface, and so `resolve()` can fall back to English loudly instead
- * of silently serving half-translated pages: `missingLocales()` is asserted by
- * `scripts/build-assertions.test.mjs`, so admitting a locale without its chrome
- * fails the gate rather than shipping English on a localized URL.
- */
-
-/**
- * Per-locale UI chrome (KD5, R2, R3).
- *
- * The editorial content of a page — title, description, intro, picks, FAQ — is
- * authored per row in `data/tools.json`. Everything *around* that content used
- * to be hardcoded English inside `[locale]/[...slug].astro`, which meant a page
- * carrying `lang="de"` shipped headings like "Verified demand" and "The
- * shortlist" in English. That is the multilingual targeting the site exists for
  * (KD5) failing on the very pages R2 qualified.
  *
  * Typed with JSDoc rather than a `.ts` file so `scripts/build-assertions.test.mjs`
  * can import the same table the templates render from — the assertions assert
  * against `resolve(locale)`, so a copy change cannot silently desynchronize the
  * page and the gate. Same convention as `scripts/validate-data.mjs`.
- *
- * Strings live here rather than in the template so the locale table has one
- * auditable surface, and so `resolve()` can fall back to English loudly instead
- * of silently serving half-translated pages: `missingLocales()` is asserted by
- * `scripts/build-assertions.test.mjs`, so admitting a locale without its chrome
- * fails the gate rather than shipping English on a localized URL.
  *
  * @typedef {object} UiStrings
  * @property {string} home Breadcrumb and nav label for the root index.
@@ -57,9 +34,11 @@
  * @property {string} allLanguages Hub page link back to the root index.
  * @property {string} allLocaleComparisons Hub link to a locale: "All {language} comparisons".
  * @property {string} relatedHeading Product page nav heading.
+ * @property {string} breadcrumbLabel `aria-label` of the breadcrumb nav. Screen
+ *   readers announce it verbatim, so it is chrome and must follow the page locale.
+ * @property {string} relatedPagesLabel `aria-label` of the related-pages nav.
  */
 
-/** @type {UiStrings} */
 /** @type {UiStrings} */
 const EN = {
   home: 'Home',
@@ -84,6 +63,8 @@ const EN = {
   allLanguages: 'All languages',
   allLocaleComparisons: 'All {language} comparisons',
   relatedHeading: 'Related comparisons',
+  breadcrumbLabel: 'Breadcrumb',
+  relatedPagesLabel: 'Related pages',
 };
 
 /** @type {UiStrings} */
@@ -111,6 +92,8 @@ const ES = {
   allLanguages: 'Todos los idiomas',
   allLocaleComparisons: 'Todas las comparativas en {language}',
   relatedHeading: 'Comparativas relacionadas',
+  breadcrumbLabel: 'Ruta de navegación',
+  relatedPagesLabel: 'Páginas relacionadas',
 };
 
 /** @type {UiStrings} */
@@ -138,6 +121,8 @@ const DE = {
   allLanguages: 'Alle Sprachen',
   allLocaleComparisons: 'Alle {language}-Vergleiche',
   relatedHeading: 'Ähnliche Vergleiche',
+  breadcrumbLabel: 'Brotkrümelnavigation',
+  relatedPagesLabel: 'Verwandte Seiten',
 };
 
 /** @type {Record<string, UiStrings>} */

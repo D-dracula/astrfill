@@ -18,6 +18,11 @@ npm run build     # writes dist/
 Both commands must exit 0. `npm test` runs the post-build assertions against
 `dist/`, so run it *after* `npm run build`.
 
+The assertions also cover the navigational pages, not just the generated ones:
+`/`, every locale hub and every product page must carry a self-referencing
+canonical built from `SITE_URL`, one hreflang per serving locale, `x-default`,
+and JSON-LD. A page in the sitemap without a canonical fails the build.
+
 ## 1. Affiliate program enrollment (R2/R8)
 
 **Status: researched and shortlisted; application not yet submitted.** The

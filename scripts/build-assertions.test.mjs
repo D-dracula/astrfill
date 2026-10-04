@@ -6,11 +6,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { evaluateTable, rankQualified, selectSampleBatch } from './validate-data.mjs';
+// The origin is defined once in astro.config.mjs (SITE_URL), which reads the
+// SITE_URL env var at deploy time. Importing it here keeps the assertions from
+// asserting against a second hardcoded copy of the domain.
+import { SITE_URL } from '../astro.config.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 const dist = path.join(repoRoot, 'dist');
-const SITE_URL = 'https://example.com';
 
 const rows = JSON.parse(await readFile(path.join(repoRoot, 'data', 'tools.json'), 'utf8'));
 const qualified = rankQualified(evaluateTable(rows));
@@ -283,7 +286,36 @@ test('affiliate enrollment status is tracked and no page ships an unlabelled pla
 
 test('robots.txt references the sitemap index', async () => {
   const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
-  assert.match(robots, /Sitemap: https:\/\/example\.com\/sitemap-index\.xml/);
+  const escaped = SITE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(robots, new RegExp(`Sitemap: ${escaped}/sitemap-index\\.xml`));
+});
+
+/**
+ * Deploy-time guard: the placeholder origin must never reach `dist/`. If the
+ * operator sets `SITE_URL` but a hardcoded `https://example.com` fallback is
+ * still reachable in a component, canonicals and hreflang would silently point
+ * at the placeholder and the sitemap would disagree with the assertions.
+ */
+test('no placeholder origin leaks into dist/ when SITE_URL is configured', async () => {
+  if (SITE_URL === 'https://example.com') {
+    // Local builds intentionally use the placeholder; nothing to assert.
+    return;
+  }
+  const files = (await readdir(dist, { recursive: true, withFileTypes: true })).filter(
+    (entry) => entry.isFile(),
+  );
+  const checked = [];
+  for (const entry of files) {
+    const file = path.join(entry.parentPath ?? entry.path, entry.name);
+    if (!/\.(html|xml|txt)$/.test(entry.name)) continue;
+    const body = await readFile(file, 'utf8');
+    assert.ok(
+      !body.includes('example.com'),
+      `${file} still contains the placeholder origin "example.com" (SITE_URL is ${SITE_URL})`,
+    );
+    checked.push(file);
+  }
+  assert.ok(checked.length > 0, 'no html/xml/txt files were checked for the placeholder origin');
 });
 
 test('every sitemap-listed URL returns a file in dist/', async () => {

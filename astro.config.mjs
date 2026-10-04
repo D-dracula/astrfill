@@ -5,8 +5,17 @@ import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 import { evaluateTable, rankQualified } from './scripts/validate-data.mjs';
 
-// Site URL placeholder — replaced with the real domain at deploy time (U4, KTD6).
-export const SITE_URL = 'https://example.com';
+/**
+ * Single source of truth for the site origin (U4/KTD6).
+ *
+ * At deploy time the operator sets the `SITE_URL` environment variable
+ * (Cloudflare Pages dashboard or CI) instead of editing this file — one place,
+ * so the sitemap, `robots.txt` and canonical tags can never drift apart from
+ * what the post-build assertions check. The placeholder fallback keeps local
+ * builds working; `scripts/build-assertions.test.mjs` fails the build if the
+ * placeholder ever reaches `dist/`.
+ */
+export const SITE_URL = (process.env.SITE_URL ?? 'https://example.com').replace(/\/+$/, '');
 
 /**
  * Paths whose validation flags are `indexable: false` (KTD8). They render with
@@ -35,7 +44,8 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      filter: (page) => !loadNoindexPaths().has(page.replace(SITE_URL, '')),
+      // The sitemap is built from `site`, so page URLs already carry SITE_URL.
+      filter: (page) => !loadNoindexPaths().has(new URL(page).pathname),
     }),
   ],
   vite: {

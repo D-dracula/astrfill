@@ -23,7 +23,14 @@ interface Props {
 const { title, description, canonicalPath, locale, indexable, breadcrumb, affiliateUrl, alternates, faq = [] } =
   Astro.props;
 
-const site = Astro.site ?? new URL('https://example.com');
+// The origin comes from `site` in astro.config.mjs (SITE_URL, overridable by
+// the SITE_URL env var at deploy time). There is no hardcoded fallback: a
+// missing origin is a configuration error, not something to paper over with a
+// placeholder that would ship wrong canonicals.
+if (!Astro.site) {
+  throw new Error('Astro.site is unset — set `site` in astro.config.mjs (or the SITE_URL env var)');
+}
+const site = Astro.site;
 const canonical = new URL(canonicalPath, site).href;
 
 const jsonLd = {

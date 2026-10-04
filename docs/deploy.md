@@ -77,6 +77,7 @@ Free static hosting, git-integrated push-to-deploy.
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | Node version env | `NODE_VERSION=22` |
+| **`SITE_URL` env** | **`https://<your-domain>`** — the only value you must set |
 | Framework preset | Astro |
 | Git repo | `git@github.com:D-dracula/astrfill.git`, branch `main` |
 
@@ -84,9 +85,16 @@ Conflict note (KTD6): Cloudflare now recommends Workers static assets for new
 projects. Pages is kept for its simpler git-integrated workflow. `dist/` is
 host-portable, so a later switch is configuration-only.
 
-Before the first deploy, set the real domain in `astro.config.mjs`
-(`SITE_URL`) and in `scripts/build-assertions.test.mjs`, then rebuild — the
-sitemap, `robots.txt` and canonical tags all derive from it.
+Before the first deploy, set `SITE_URL` in the Pages environment variables (or
+in `.env` locally). Do not edit the origin in any source file: it is defined
+once in `astro.config.mjs`, which reads the env var, and the post-build
+assertions import that same value. With `SITE_URL` set, the assertions also fail
+if any `https://example.com` placeholder still reaches `dist/`, so a missed
+placeholder cannot ship. Locally, preview the real origin with:
+
+```bash
+SITE_URL=https://your-domain npm run build && npm run test:build
+```
 
 ## 3. Google Search Console (R9)
 

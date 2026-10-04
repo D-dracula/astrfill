@@ -1,15 +1,114 @@
 ---
+/**
+ * Root index — the language picker and the top of the internal-link graph.
+ *
+ * It is indexable and sits in the sitemap, and every generated page's
+ * breadcrumb links "Home" here, so it must be a real navigational page: a
+ * crawler that lands on `/` has to reach the locale hubs and their pages from
+ * one or two clicks. U1 shipped a placeholder here; U3 produced the hubs that
+ * replace it (see the hub branch in `[locale]/[...slug].astro`).
+ *
+ * The locale list and page counts come from the validation gate itself
+ * (`rankQualified`), never from a hardcoded array, so a locale added by a later
+ * batch appears here with no template edit (R3, R7).
+ */
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Seo from '../components/Seo.astro';
+import { evaluateTable, rankQualified } from '../../scripts/validate-data.mjs';
+
+const entries = await getCollection('tools');
+const qualified = rankQualified(evaluateTable(entries.map((entry) => entry.data)));
+
+const byLocale = new Map<string, typeof qualified>();
+for (const row of qualified) {
+  byLocale.set(row.locale, [...(byLocale.get(row.locale) ?? []), row]);
+}
+
+// Sorted by locale code so the render order is deterministic regardless of the
+// order rows happen to sit in the table (KTD3).
+const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
+const totalPages = qualified.length;
+const pageWord = totalPages === 1 ? 'comparison' : 'comparisons';
+const languageWord = locales.length === 1 ? 'language' : 'languages';
 ---
 
 <BaseLayout
-  title="astrfill"
-  description="Tool comparison pages, generated from one verified data table."
+  title="astrfill — tool alternatives, compared by verified search demand"
+  description="Independent comparisons of SaaS tools and their alternatives, in English, Spanish and German. Every page is published only where search demand is verified."
 >
-  <main class="mx-auto max-w-3xl px-6 py-24">
-    <h1 class="text-3xl font-bold">astrfill</h1>
+  <Seo
+    title="astrfill — tool alternatives, compared by verified search demand"
+    description="Independent comparisons of SaaS tools and their alternatives, in English, Spanish and German. Every page is published only where search demand is verified."
+    canonicalPath="/"
+    locale={Astro.currentLocale ?? 'en'}
+    indexable={true}
+    breadcrumb={[{ name: 'Home', path: '/' }]}
+    alternates={locales.map(([locale]) => ({ locale, href: `/${locale}/` }))}
+  />
+
+  <main class="mx-auto max-w-3xl px-6 py-16">
+    <h1 class="text-3xl font-bold">Tool alternatives, compared on evidence</h1>
     <p class="mt-4 text-slate-600">
-      Placeholder index — replaced by the locale hub routes in U3.
+      Every comparison page here exists because the query template behind it showed real search
+      demand. Nothing is generated for a query nobody searches for — that is the rule this site is
+      built on.
+    </p>
+
+    <p class="mt-4 text-slate-600">
+      Choose a language. {totalPages} {pageWord} across {locales.length} {languageWord}.
+    </p>
+
+    <nav aria-label="Languages" class="mt-8">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+        Browse by language
+      </h2>
+      <ul class="mt-3 grid gap-4">
+        {
+          locales.map(([locale, rows]) => (
+            <li>
+              <a class="text-lg underline hover:text-slate-900" href={`/${locale}/`}>
+                {locale.toUpperCase()}
+              </a>
+              <span class="ml-2 text-sm text-slate-500">
+                {rows.length} comparison{rows.length === 1 ? '' : 's'}
+              </span>
+              <ul class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                {rows.map((row) => (
+                  <li>
+                    <a class="underline hover:text-slate-900" href={`/${locale}/${row.slug}/`}>
+                      {row.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <section class="mt-12 border-t border-slate-200 pt-6">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">How this site works</h2>
+      <ul class="mt-3 grid gap-2 text-sm text-slate-700">
+        <li>
+          A page is published only because its query template cleared a demand threshold measured
+          with free tooling — not because a template happened to exist.
+        </li>
+        <li>
+          A language is served only when an affiliate program that accepts that language is
+          verified. Languages that fail that check are deferred, not published thinly.
+        </li>
+        <li>
+          Prices and features on every page are read from the vendor's own pages and cited, so you
+          can check a claim rather than take it on trust.
+        </li>
+      </ul>
+    </section>
+
+    <p class="mt-10 text-sm text-slate-500">
+      Some outbound links are affiliate links. They are marked
+      <code class="text-xs">rel="sponsored nofollow"</code> and never change what we recommend.
     </p>
   </main>
 </BaseLayout>

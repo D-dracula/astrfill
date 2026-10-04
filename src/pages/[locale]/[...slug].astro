@@ -76,6 +76,13 @@ export async function getStaticPaths() {
           title: row.title,
           path: `/${row.locale}/${row.slug}/`,
         })),
+        // Hubs are indexable and appear in the sitemap, so they carry the same
+        // SEO wiring as product pages: canonical + one hreflang per serving
+        // locale. Without this the sitemap advertised hub URLs whose canonical
+        // and alternates were undefined.
+        hubAlternates: [...byLocale.keys()]
+          .sort()
+          .map((other) => ({ locale: other, href: `/${other}/` })),
       } as PageData,
     });
 
@@ -124,15 +131,21 @@ export async function getStaticPaths() {
 const data = Astro.props as PageData & {
   siblings?: { title: string; path: string }[];
   alternates?: { locale: string; href: string }[];
+  hubAlternates?: { locale: string; href: string }[];
 };
 
 const isHub = data.kind === 'hub';
 const canonicalPath = isHub ? `/${data.locale}/` : `/${data.locale}/${data.slug}/`;
 const hubPath = `/${data.locale}/`;
 const localeRowsForHub = data.localePages ?? [];
+const hubLabel = `${data.locale.toUpperCase()} comparisons`;
+const hubTitle = `${data.locale.toUpperCase()} tool alternatives, compared on evidence`;
+const hubCount = localeRowsForHub.length;
+const hubDescription = `All ${hubCount} ${data.locale} tool comparison${hubCount === 1 ? '' : 's'} on astrfill. Every page here cleared a verified search-demand check, with pricing read from the vendors' own pages.`;
+
 ---
 
-<BaseLayout title={data.title ?? `Alternatives by need — ${data.locale}`} description={data.description ?? `All ${data.locale} tool comparisons validated for demand.`}>
+<BaseLayout title={data.title ?? hubTitle} description={data.description ?? hubDescription}>
   {!isHub && (
     <Seo
       title={data.title!}
@@ -148,6 +161,21 @@ const localeRowsForHub = data.localePages ?? [];
       affiliateUrl={data.affiliateUrl!}
       alternates={data.alternates ?? []}
       faq={data.content?.faq ?? []}
+    />
+  )}
+
+  {isHub && (
+    <Seo
+      title={hubTitle}
+      description={hubDescription}
+      canonicalPath={canonicalPath}
+      locale={data.locale}
+      indexable={true}
+      breadcrumb={[
+        { name: 'Home', path: '/' },
+        { name: hubLabel, path: hubPath },
+      ]}
+      alternates={data.hubAlternates ?? []}
     />
   )}
 
@@ -254,15 +282,41 @@ const localeRowsForHub = data.localePages ?? [];
 
     {
       isHub && (
-        <ul class="mt-8 grid gap-3">
-          {localeRowsForHub.map((row: { title: string; path: string }) => (
-            <li>
-              <a class="underline hover:text-slate-900" href={row.path}>
-                {row.title}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p class="mt-4 text-sm text-slate-500">
+            {hubCount} comparison{hubCount === 1 ? '' : 's'} in this language. Every one cleared a
+            verified search-demand check before it was published.
+          </p>
+          <ul class="mt-8 grid gap-3">
+            {localeRowsForHub.map((row: { title: string; path: string }) => (
+              <li>
+                <a class="underline hover:text-slate-900" href={row.path}>
+                  {row.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <nav aria-label="Related pages" class="mt-10">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Elsewhere on astrfill
+            </h2>
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+              <li>
+                <a class="underline hover:text-slate-900" href="/">All languages</a>
+              </li>
+              {(data.hubAlternates ?? [])
+                .filter((other: { locale: string }) => other.locale !== data.locale)
+                .map((other: { locale: string; href: string }) => (
+                  <li>
+                    <a class="underline hover:text-slate-900" href={other.href}>
+                      All {other.locale.toUpperCase()} comparisons
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </nav>
+        </>
       )
     }
 

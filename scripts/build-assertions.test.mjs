@@ -335,3 +335,103 @@ test('every locale hub route is emitted', () => {
     assert.ok(fileFor(`/${locale}/`), `missing hub route for locale ${locale}`);
   }
 });
+
+/**
+ * The root index and the locale hubs are both indexable and both appear in the
+ * sitemap, so both must carry canonical + hreflang + JSON-LD. A page listed in
+ * the sitemap without a canonical is the defect this catches: it shipped as
+ * `dist/index.html` carrying U1's placeholder text ("replaced by the locale hub
+ * routes in U3") while the sitemap advertised it as a real landing page.
+ */
+test('every non-product page in the sitemap carries canonical, hreflang and JSON-LD', async () => {
+  const urls = await sitemapUrls();
+  const servingLocales = [...new Set(qualifiedRows.map((row) => row.locale))].sort();
+
+  const nonProductPaths = ['/', ...servingLocales.map((locale) => `/${locale}/`)];
+  for (const sitePath of nonProductPaths) {
+    assert.ok(
+      urls.includes(`${SITE_URL}${sitePath}`),
+      `${sitePath} is a navigational page and must be in the sitemap`,
+    );
+    const html = await readFile(fileFor(sitePath), 'utf8');
+
+    assert.doesNotMatch(html, /name="robots" content="noindex/, `${sitePath} must be indexable`);
+
+    // canonical points at itself, built from SITE_URL — never at a placeholder
+    assert.match(
+      html,
+      new RegExp(`<link rel="canonical" href="${SITE_URL}${sitePath}"\\s*/?>`),
+      `${sitePath} has no self-referencing canonical`,
+    );
+
+    // one alternate per serving locale, plus x-default
+    for (const locale of servingLocales) {
+      assert.match(html, new RegExp(`hreflang="${locale}"`), `${sitePath} missing hreflang=${locale}`);
+    }
+    assert.match(html, /hreflang="x-default"/, `${sitePath} missing x-default`);
+
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ld, `${sitePath} has no JSON-LD`);
+    const types = JSON.parse(ld[1])['@graph'].map((node) => node['@type']);
+    assert.ok(types.includes('WebPage'), `${sitePath} has no WebPage JSON-LD`);
+    assert.ok(types.includes('BreadcrumbList'), `${sitePath} has no BreadcrumbList JSON-LD`);
+
+    // A navigational page describes no single product, so it must not claim
+    // an Offer — that would be structured data pointing at a placeholder URL.
+    assert.ok(!types.includes('ItemList'), `${sitePath} must not carry a product ItemList`);
+  }
+});
+
+test('the root index is a real navigation page, not the U1 placeholder', async () => {
+  const html = await readFile(fileFor('/'), 'utf8');
+
+  // The placeholder text that shipped in dist/index.html for every prior run.
+  assert.doesNotMatch(html, /Placeholder index/i, 'root index still renders the U1 placeholder');
+
+  // Every generated page's breadcrumb points "Home" here, so every locale hub
+  // and every qualified page must be reachable from `/`.
+  assert.match(html, /aria-label="Languages"/);
+  const servingLocales = [...new Set(qualifiedRows.map((row) => row.locale))];
+  for (const locale of servingLocales) {
+    assert.match(html, new RegExp(`href="/${locale}/"`), `root index does not link the ${locale} hub`);
+  }
+  for (const row of qualifiedRows) {
+    assert.match(
+      html,
+      new RegExp(`href="/${row.locale}/${row.slug}/"`),
+      `root index does not link /${row.locale}/${row.slug}/`,
+    );
+  }
+
+  // The page count is derived from the gate, so it must match reality.
+  assert.match(
+    html,
+    new RegExp(`${qualifiedRows.length} comparison`),
+    `root index page count does not match the ${qualifiedRows.length} qualified rows`,
+  );
+});
+
+test('the internal link graph is navigable from the root', async () => {
+  // Every indexable URL must be within two clicks of `/`: `/` → hub → page.
+  // Breadcrumbs and sibling links already carry the hub→page leg; this asserts
+  // the graph closes rather than relying on the link-resolution test above,
+  // which only checks links resolve, not that they exist in both directions.
+  const root = await readFile(fileFor('/'), 'utf8');
+  const rootHrefs = new Set([...root.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]));
+
+  for (const row of indexableRows) {
+    const hub = `/${row.locale}/`;
+    assert.ok(rootHrefs.has(hub), `${hub} is not linked from the root index`);
+    const hubHtml = await readFile(fileFor(hub), 'utf8');
+    assert.ok(
+      hubHtml.includes(`href="/${row.locale}/${row.slug}/"`),
+      `/${row.locale}/${row.slug}/ is not linked from its hub`,
+    );
+  }
+
+  // Hubs link back to the root and to each other, so the graph is not a dead end.
+  for (const locale of new Set(indexableRows.map((row) => row.locale))) {
+    const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');
+    assert.match(hubHtml, /href="\/"/, `/${locale}/ does not link back to the root index`);
+  }
+});

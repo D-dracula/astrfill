@@ -1,7 +1,10 @@
 ---
 /**
- * JSON-LD + robots meta + hreflang alternates for one `[locale × tool × need]`
- * page (R6, KTD4, KTD8).
+ * JSON-LD + robots meta + hreflang alternates for one page (R6, KTD4, KTD8).
+ *
+ * Used by the generated `[locale × tool × need]` pages, by the locale hubs and
+ * by the root index. `affiliateUrl` is therefore optional: the ItemList node
+ * describes a single product offer, which the hub and root pages do not have.
  */
 interface Alternate {
   locale: string;
@@ -15,7 +18,8 @@ interface Props {
   locale: string;
   indexable: boolean;
   breadcrumb: { name: string; path: string }[];
-  affiliateUrl: string;
+  // Present on product pages only: hubs and the root index carry no offer.
+  affiliateUrl?: string;
   alternates: Alternate[];
   faq?: { q: string; a: string }[];
 }
@@ -62,7 +66,7 @@ const jsonLd = {
         acceptedAnswer: { '@type': 'Answer', text: item.a },
       })),
     },
-    {
+    affiliateUrl && {
       '@type': 'ItemList',
       name: title,
       description,

@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch, siteCarriesAffiliateLink } from './validate-data.mjs';
+import { demandSourceLocales, evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch, siteCarriesAffiliateLink } from './validate-data.mjs';
 // The origin is defined once in astro.config.mjs (SITE_URL), which reads the
 // SITE_URL env var at deploy time. It is imported for the agreement check with
 // the origin read back out of dist/, so no second copy of the domain can exist.
@@ -1197,6 +1197,21 @@ test('every page states its own recorded demand source (R1/KTD7)', async () => {
     );
     // And the placeholder must be filled, not leaked to a reader.
     assert.doesNotMatch(html, /\{source\}/, `${sitePath} renders an unfilled {source}`);
+    /*
+     * Echoing the row's own string is necessary but not sufficient: it is what a
+     * copy-pasted source does perfectly. `demand_monthly` is measured per locale
+     * (KTD7), so the rendered evidence must not cite a different served locale
+     * — this is the dist-level half of the gate check, stated on the rendered
+     * HTML so it holds even if the row-level check is ever weakened.
+     */
+    const servedLocales = new Set(qualifiedRows.map((r) => r.locale));
+    for (const claimed of demandSourceLocales(row.demand_source, servedLocales)) {
+      assert.equal(
+        claimed,
+        String(row.locale).toLowerCase(),
+        `${sitePath} cites demand measured in "${claimed}" but serves locale "${row.locale}"`,
+      );
+    }
   }
 });
 

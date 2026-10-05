@@ -540,3 +540,78 @@ test('approved enrollment turns the CTA into a live sponsored link (R8/U4 step 1
   );
   assert.ok(!pendingHtml.includes(LIVE_URL), 'the enrolled URL leaked into another row’s page');
 });
+/**
+ * A page must not cite another market's search volume as its own evidence.
+ *
+ * `demand_monthly` is measured per locale (KTD7), and the demand sentence on
+ * every page renders the row's `demand_source` right beside that number. The
+ * committed table cannot express the defect — every row's source happens to
+ * name its own locale — so it lives in the copy-paste that adds a row: take a
+ * working `en` row, translate it into Spanish, and the source string comes
+ * along untouched. Probed exactly that on `es-cursor-alternativa`:
+ *
+ *   $ node scripts/validate-data.mjs     # exit 0, 7 qualified, es row ranked
+ *   [build] 11 page(s) built in 8.80s
+ *   $ grep "Fuente:" dist/es/cursor-alternativa/index.html
+ *   "búsquedas al mes para esta consulta. Fuente: Google Keyword Planner,
+ *    free tier, worldwide, en, fetched 2026-10-03."
+ *
+ * A Spanish reader told 45 English-market monthly searches, on a page whose
+ * entire premise is that its numbers are verified (R1). The pre-existing
+ * `every page states its own recorded demand source` assertion passed on that
+ * build: a copied source echoes itself perfectly. So the gate refuses the
+ * contradiction, and this test proves the build cannot produce the page at all.
+ */
+test('a page cannot cite another served locale\'s demand source (R1/KTD7)', { timeout: 300_000 }, async (t) => {
+  const { workdir, astroEntry } = await isolatedProject(t);
+
+  const dataPath = path.join(workdir, 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(dataPath, 'utf8'));
+
+  const englishSource = 'Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03';
+  const spanish = rows.find((row) => row.locale === 'es' && row.demand_source !== englishSource);
+  assert.ok(spanish, 'probe needs at least one es row with its own source');
+
+  // The copy-paste: the Spanish row keeps its number and title but adopts the
+  // English row's measurement scope verbatim.
+  const probe = rows.map((row) =>
+    row.id === spanish.id ? { ...row, demand_source: englishSource } : row,
+  );
+  await writeFile(dataPath, `${JSON.stringify(probe, null, 2)}\n`);
+
+  const outDir = path.join(workdir, 'dist');
+  const result = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+
+  // The build must fail, and it must say which row and which locale.
+  assert.notEqual(
+    result.status,
+    0,
+    `astro build accepted a row citing another locale's demand source:\n${result.stdout}`,
+  );
+  const output = `${result.stdout}${result.stderr}`;
+  assert.match(output, /demand_source" names locale "en" but the row is locale "es"/);
+
+  // And nothing was published from the batch it refused.
+  assert.equal(
+    existsSync(path.join(outDir, spanish.slug, 'index.html')),
+    false,
+    'the contradicted row was published anyway',
+  );
+
+  // With its own source restored the same row builds, so the gate refuses the
+  // contradiction and not the locale.
+  const restored = rows.map((row) => (row.id === spanish.id ? { ...row } : row));
+  await writeFile(dataPath, `${JSON.stringify(restored, null, 2)}\n`);
+  const fixed = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  assert.equal(fixed.status, 0, `restoring the row's own source still failed the build:\n${fixed.stdout}\n${fixed.stderr}`);
+  const page = await readFile(path.join(outDir, spanish.locale, spanish.slug, 'index.html'), 'utf8');
+  assert.ok(page.includes(spanish.demand_source), 'the restored page lost its own demand source');
+});

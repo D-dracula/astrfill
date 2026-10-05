@@ -8,6 +8,7 @@ import {
   INDEX_MIN,
   PAGE_MIN,
   assertValidRows,
+  demandSourceLocales,
   evaluateTable,
   isLiveAffiliateUrl,
   localesWithProgram,
@@ -121,7 +122,14 @@ test('indexable requires a program even above INDEX_MIN (R2 beats R1 demand)', (
 test('language qualification is per locale across rows (R2)', () => {
   const rows = [
     rowWith({ id: 'en-a', locale: 'en', affiliate_program: 'Program A' }),
-    rowWith({ id: 'de-b', locale: 'de', affiliate_program: null }),
+    // German demand is measured for the German market (KTD7), so this row
+    // cannot inherit the shared `en` source the way it used to.
+    rowWith({
+      id: 'de-b',
+      locale: 'de',
+      demand_source: 'Google Keyword Planner, free tier, de',
+      affiliate_program: null,
+    }),
   ];
   assert.deepEqual([...localesWithProgram(rows)], ['en']);
   const evaluated = evaluateTable(rows);
@@ -293,6 +301,9 @@ test('two rows producing the same route fail validation (R4/AE1)', () => {
         slug: 'tool-alternativa',
         need: 'alternativa',
         need_slug: 'alternativa',
+        // The Spanish page's evidence is measured for the Spanish market
+        // (KTD7); the shared fixture's source names `en`.
+        demand_source: 'Google Keyword Planner, free tier, es',
         // Approved rows carry a live URL, not a placeholder token.
         affiliate_url: 'https://partner.example/aff?to=tool',
       }),
@@ -456,6 +467,54 @@ test('siteCarriesAffiliateLink asks about pages, not about indexing (R8/KTD8)', 
   // put a link in front of a reader.
   const deferred = evaluateTable([rowWith({ id: 'nl', locale: 'nl', slug: 'tool-alternative', affiliate_program: null, affiliate_candidates: { shortlist: [], rejected_for_launch: [] } })]);
   assert.equal(siteCarriesAffiliateLink(deferred), false);
+});
+
+test('a demand_source that names another served locale is refused (R1/KTD7)', () => {
+  // The state this closes is the copy-paste: an `en` row's source string
+  // pasted onto the `es` row. `demand_monthly` is measured per locale (KTD7)
+  // and the page renders it beside this source, so the mismatch ships a
+  // Spanish page advertising English-market volume as its own evidence. The
+  // committed table cannot express it — every row's source names its own
+  // locale — so it has to be provoked.
+  const spanishClaimingEnglish = [
+    rowWith({ id: 'es-a', locale: 'es', slug: 'tool-alternative' }),
+    rowWith({
+      id: 'en-a',
+      locale: 'en',
+      tool_slug: 'other',
+      slug: 'other-alternative',
+      demand_source: 'Google Keyword Planner, free tier, worldwide, en, fetched 2026-10-03',
+    }),
+  ];
+  assert.throws(
+    () => assertValidRows(spanishClaimingEnglish),
+    /demand_source" names locale "en" but the row is locale "es"/,
+    'a row citing another served locale\'s demand source must fail validation',
+  );
+
+  // Each row's own source still validates — the check is a contradiction
+  // check, not a demand for a particular source format. Note the Spanish row
+  // above inherits the shared fixture's `en` source, which is why it fails;
+  // give it its own and the same two rows validate.
+  spanishClaimingEnglish[0].demand_source =
+    'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03';
+  assert.equal(evaluateTable(spanishClaimingEnglish).length, 2);
+});
+
+test('demandSourceLocales reads served-locale tokens and ignores ordinary words', () => {
+  const served = new Set(['en', 'es', 'de']);
+  // Real committed shape: the locale is one token in a sentence of prose.
+  assert.deepEqual(
+    [...demandSourceLocales('Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03', served)],
+    ['es'],
+  );
+  // `de` and `es` are also ordinary two-letter words. A source with no locale
+  // token at all claims nothing, so it cannot contradict the row.
+  assert.deepEqual([...demandSourceLocales('Internal research, no keyword tool', served)], []);
+  // A locale the site does not serve is not adjudicated — the vocabulary comes
+  // from the table, so it can only catch what the table expresses.
+  assert.deepEqual([...demandSourceLocales('measured in fr', served)], []);
+  assert.deepEqual([...demandSourceLocales(undefined, served)], []);
 });
 
 test('the committed sample table validates and yields a 3-5 page sample batch', async () => {

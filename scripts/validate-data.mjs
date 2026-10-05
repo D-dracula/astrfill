@@ -110,6 +110,40 @@ export function placeholderAffiliateUrl(id) {
   return `PLACEHOLDER-${id}`;
 }
 
+/**
+ * Which locales a `demand_source` string claims to have measured.
+ *
+ * KTD7: `demand_monthly` is "monthly average searches **for its locale**", and
+ * the page renders that number next to this source as its evidence — the
+ * Spanish page said "45 búsquedas al mes para esta consulta. Fuente: Google
+ * Keyword Planner, free tier, worldwide, en". A page asserting a demand figure
+ * for one market while citing the measurement scope of another is the same
+ * defect as citing a different tool's numbers, which the demand sentence used
+ * to do and `every page states its own recorded demand source` was written to
+ * catch. That assertion only checked the page echoed *its own row's* string;
+ * it never checked the string was about the page's language, so a copy-paste
+ * satisfied it.
+ *
+ * Only tokens that are locales the site actually serves count as a claim. A
+ * two-letter English word ("de", "es", "it") is common in prose and in tool
+ * names, so treating every `[a-z]{2}` token as a locale would fire on ordinary
+ * sentences. Restricting the vocabulary to the table's own locales keeps the
+ * predicate decidable from the table alone, and a source naming a locale the
+ * site does not serve is not a contradiction this function can adjudicate.
+ *
+ * @param {unknown} source the row's `demand_source`
+ * @param {Set<string>} servedLocales locales present in the table
+ * @returns {Set<string>} the served locales the source names
+ */
+export function demandSourceLocales(source, servedLocales) {
+  const claimed = new Set();
+  if (typeof source !== 'string') return claimed;
+  for (const token of source.toLowerCase().split(/[^a-z]+/)) {
+    if (servedLocales.has(token)) claimed.add(token);
+  }
+  return claimed;
+}
+
 const REQUIRED_FIELDS = [
   'id',
   'locale',
@@ -195,6 +229,18 @@ export function assertValidRows(rows) {
 
   const seenIds = new Set();
   /*
+   * The locales the site serves, resolved once from the table so the
+   * demand-source check below needs no hardcoded vocabulary.
+   */
+  const servedLocales = new Set(
+    rows.filter((row) => row && typeof row === 'object').map((row) => row.locale),
+  );
+  for (const locale of servedLocales) {
+    if (typeof locale !== 'string' || locale.trim() === '') {
+      throw new Error('field "locale" must be a non-empty string on every row');
+    }
+  }
+  /*
    * Route identity is `locale + slug`, not `id` (KTD4). Two rows can carry
    * different ids and still land on the same URL, and nothing downstream notices:
    * `getStaticPaths` returns both, Astro resolves the collision as a route
@@ -273,6 +319,28 @@ export function assertValidRows(rows) {
     }
     if (!Number.isInteger(row.demand_monthly) || row.demand_monthly < 0) {
       throw new Error(`${at}: field "demand_monthly" must be a non-negative integer`);
+    }
+    /*
+     * The evidence a page shows must be about the market the page is for.
+     * `demand_monthly` is per-locale by definition (KTD7) and the template
+     * renders it beside `demand_source`, so a source that names a *different*
+     * served locale makes the page's one evidentiary sentence false: the
+     * Spanish page at /es/cursor-alternativa/ published "45 búsquedas al mes
+     * para esta consulta. Fuente: Google Keyword Planner, free tier, worldwide,
+     * en" — an English-market figure advertised to Spanish readers. Nothing
+     * caught it. The build assertion only checked the page echoed its own
+     * row's string, so a copy-pasted source satisfied it perfectly, and the
+     * committed table cannot express the defect because every row's source
+     * happens to name its own locale.
+     */
+    for (const claimed of demandSourceLocales(row.demand_source, servedLocales)) {
+      if (claimed !== String(row.locale).toLowerCase()) {
+        throw new Error(
+          `${at}: field "demand_source" names locale "${claimed}" but the row is locale "${row.locale}" ` +
+            `(got "${row.demand_source}") — demand_monthly is measured per locale (KTD7), so this page would ` +
+            'advertise another market\'s search volume as its own evidence',
+        );
+      }
     }
     for (const field of SLUG_FIELDS) {
       if (!SLUG_PATTERN.test(row[field])) {

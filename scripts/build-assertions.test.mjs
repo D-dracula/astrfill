@@ -1217,6 +1217,29 @@ test('every page states its own recorded demand source (R1/KTD7)', async () => {
         `${sitePath} cites demand measured in "${claimed}" but serves locale "${row.locale}"`,
       );
     }
+
+    /*
+     * The figure itself. Every other R1 gate reads the source string; none of
+     * them reads the number, so the template could print any volume on any page
+     * and the whole suite passed. Probe: hardcoding `n: '18,100'` in the demand
+     * sentence made all seven pages claim the site's largest figure — including
+     * the German page whose real number is 2.100 and the Spanish one whose real
+     * number is 45 — and 36/36 assertions still passed.
+     *
+     * Checked through the locale's own number format: the German page must show
+     * "2.100", not "2,100", so a naive string of the raw integer would fail here
+     * for the right reason and mislead about the wrong one.
+     */
+    const expected = new Intl.NumberFormat(row.locale).format(row.demand_monthly);
+    assert.ok(
+      html.includes(expected),
+      `${sitePath} does not print its own demand figure (expected "${expected}" for demand_monthly ${row.demand_monthly})`,
+    );
+    // And the placeholder must be filled with that figure, not some other one.
+    const sentence = html.match(
+      new RegExp(`${expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^.]*\\.`),
+    );
+    assert.ok(sentence, `${sitePath} has no demand sentence around its own figure`);
   }
 });
 

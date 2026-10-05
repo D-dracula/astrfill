@@ -144,6 +144,23 @@ export function demandSourceLocales(source, servedLocales) {
   return claimed;
 }
 
+/**
+ * Path fragments that appear in a real vendor URL essentially never, and are the
+ * signature of a citation that was written rather than read: "nonexistent",
+ * "definitely-not", "todo", "tbd". Kept as data so the rule is inspectable and
+ * so the fixtures below can name the same words.
+ */
+export const CITATION_PATH_FILLER = [
+  'nonexistent',
+  'definitely-not',
+  'not-a-real',
+  'example.com',
+  'todo',
+  'tbd',
+  'placeholder',
+  'xxx',
+];
+
 const REQUIRED_FIELDS = [
   'id',
   'locale',
@@ -364,6 +381,57 @@ export function assertValidRows(rows) {
           `demand_monthly is measured per locale (KTD7), and ${row.locale}/${row.slug}/ prints it ` +
           'as a monthly search volume, so the source must say whose demand it is',
       );
+    }
+
+    // A citation that cannot exist. R5 makes every price a claim sourced to a
+    // vendor's own page, and the page says so in its own words ("the prices and
+    // features below come from the sources cited at the bottom of this page").
+    // Nothing checked that a citation was a page a reader could open: the probe
+    // pointed `de/notion-alternative`'s first source and first pick at
+    // `https://www.notion.com/pricing-2026-nonexistent-page` and
+    // `https://anytype.io/pricing/definitely-not-a-real-plan`, and all 36 build
+    // assertions passed. The site published a verifiable-looking citation to a
+    // 404 while asserting its prices were read from the vendor.
+    //
+    // Reachability is a network property and cannot be asserted in a build, but
+    // the *shape* of a citation can be: it must be https, on a real hostname, and
+    // carry no placeholder or marketing filler in its path — which is what a
+    // hallucinated URL looks like.
+    if (row.content) {
+      const citations = [
+        ...row.content.picks.map((pick) => ({ url: pick.url, kind: 'pick' })),
+        ...row.content.sources.map((source) => ({ url: source.url, kind: 'source' })),
+      ];
+      for (const citation of citations) {
+        const { url, kind } = citation;
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch {
+          throw new Error(`${at}: ${kind} url "${url}" is not a parseable absolute URL`);
+        }
+        if (parsed.protocol !== 'https:') {
+          throw new Error(
+            `${at}: ${kind} url "${url}" must be https — R5 cites the vendor's own page, and a ` +
+              "plain-http citation is not the vendor's page",
+          );
+        }
+        const host = parsed.hostname;
+        if (!host.includes('.') || host.endsWith('.example') || host === 'localhost') {
+          throw new Error(
+            `${at}: ${kind} url "${url}" points at "${host}", which is not a real vendor domain — ` +
+              "R5 cites the vendor's own pricing page, so the citation must name a host",
+          );
+        }
+        for (const filler of CITATION_PATH_FILLER) {
+          if (parsed.pathname.toLowerCase().includes(filler)) {
+            throw new Error(
+              `${at}: ${kind} url "${url}" carries "${filler}" in its path — that is the shape of a ` +
+                'hallucinated citation, and R5 requires the vendor\'s own page',
+            );
+          }
+        }
+      }
     }
 
     for (const field of SLUG_FIELDS) {

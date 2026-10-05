@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  CITATION_PATH_FILLER,
   INDEX_MIN,
   PAGE_MIN,
   assertValidRows,
@@ -67,8 +68,21 @@ const baseRow = {
   },
 };
 
-function rowWith(overrides) {
-  return { ...baseRow, ...overrides };
+// Deep copy, not a spread: `baseRow.content` holds nested arrays of objects, and
+// a test that mutates `row.content.picks[0].url` on a shallow copy corrupts the
+// shared fixture for every test that runs after it. Two gates in this file were
+// found by a fixture asserting something its neighbour had already rewritten.
+//
+// Semantics are otherwise identical to the old spread, which matters:
+// `assertValidRows` checks key *presence* (`field in row`), so
+// `affiliate_program: null` — how a fixture says "this locale has no program" —
+// must stay a present key holding null, never a deleted one.
+function rowWith(overrides = {}) {
+  const row = structuredClone(baseRow);
+  for (const [key, value] of Object.entries(overrides ?? {})) {
+    row[key] = structuredClone(value);
+  }
+  return row;
 }
 
 test('row at or above INDEX_MIN is qualified and indexable', () => {
@@ -590,6 +604,63 @@ test('demandSourceLocales reads served-locale tokens and ignores ordinary words'
   // from the table, so it can only catch what the table expresses.
   assert.deepEqual([...demandSourceLocales('measured in fr', served)], []);
   assert.deepEqual([...demandSourceLocales(undefined, served)], []);
+});
+
+test('a citation a reader could never open is refused (R5)', () => {
+  // The state this closes is the citation itself. R5 makes every price a claim
+  // read from a vendor's own page, and the page says so in its own words. The
+  // probe pointed `de/notion-alternative`'s first source and first pick at
+  // `https://www.notion.com/pricing-2026-nonexistent-page` and
+  // `https://anytype.io/pricing/definitely-not-a-real-plan`; all 36 build
+  // assertions passed, because reachability is a network property and nothing
+  // in the build looked. The site published a verifiable-looking citation to a
+  // 404 while telling the reader its prices came from the sources below.
+  //
+  // Reachability cannot be asserted offline, but the *shape* of a citation can:
+  // https, a real hostname, and no placeholder or marketing filler in the path.
+
+  // A path fragment that says the URL was written rather than read.
+  const hallucinated = rowWith({});
+  hallucinated.content.sources[0].url = 'https://www.notion.com/pricing-2026-nonexistent-page';
+  assert.throws(
+    () => assertValidRows([hallucinated]),
+    /source url .*nonexistent-page.* carries "nonexistent" in its path/,
+    'a source citing a page that cannot exist must fail validation',
+  );
+
+  // The same shape on a pick: the reader is sent to a dead plan page.
+  const deadPick = rowWith({});
+  deadPick.content.picks[0].url = 'https://anytype.io/pricing/definitely-not-a-real-plan';
+  assert.throws(
+    () => assertValidRows([deadPick]),
+    /pick url .*definitely-not-a-real-plan.* carries "definitely-not" in its path/,
+    'a pick pointing at a fabricated plan page must fail validation',
+  );
+
+  // A citation the vendor cannot serve over: plain http, and a reserved host.
+  const insecure = rowWith({});
+  insecure.content.sources[0].url = 'http://a.example.com/pricing';
+  assert.throws(() => assertValidRows([insecure]), /must be https/);
+
+  const reserved = rowWith({});
+  reserved.content.sources[0].url = 'https://a.example/pricing';
+  assert.throws(() => assertValidRows([reserved]), /not a real vendor domain/);
+
+  // Real vendor-shaped citations validate: the check refuses a dead or
+  // fabricated citation, not an authored one. A vendor page may legitimately
+  // contain any of these words in its path, so a deep real path must survive.
+  const real = rowWith({});
+  real.content.picks[0].url = 'https://www.notion.com/pricing';
+  real.content.picks[1].url = 'https://linear.app/pricing#plans';
+  real.content.sources[0].url = 'https://www.notion.com/help/pricing-changes';
+  assert.doesNotThrow(() => assertValidRows([real]));
+
+  // Rows with no authored content have no citations to check.
+  assert.doesNotThrow(() => assertValidRows([rowWith({ content: undefined })]));
+
+  // The fence list is the inspectable contract, not an open-ended blacklist.
+  assert.ok(CITATION_PATH_FILLER.includes('nonexistent'));
+  assert.ok(CITATION_PATH_FILLER.includes('tbd'));
 });
 
 test('the committed sample table validates and yields a 3-5 page sample batch', async () => {

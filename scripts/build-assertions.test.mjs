@@ -852,12 +852,21 @@ const PAGE_CHROME_KEYS = [
   'shortlistHeading',
   'bestForLabel',
   'cta',
-  'enrollmentPending',
   'relatedHeading',
   'pricingLabel',
   'questionsHeading',
   'sourcesHeading',
 ];
+
+/**
+ * Chrome rendered only when enrollment is not approved. `enrollmentPending`
+ * ("this link activates once the account is approved") is a statement about the
+ * row's state, so an approved page must NOT render it — asserting it
+ * unconditionally demanded that an enrolled page promise a link it already has.
+ * Listed separately so each test can demand it exactly when it belongs.
+ */
+const PENDING_CHROME_KEYS = ['enrollmentPending'];
+const REJECTED_CHROME_KEYS = ['enrollmentRejected'];
 
 /** Chrome strings rendered on a locale hub. */
 const HUB_CHROME_KEYS = ['hubElsewhereHeading', 'allLanguages'];
@@ -882,7 +891,12 @@ test('every serving locale has its own UI chrome (KD5/R2)', () => {
   for (const locale of serving) {
     if (locale === 'en') continue;
     const ui = resolve(locale);
-    const untranslated = [...PAGE_CHROME_KEYS, ...HUB_CHROME_KEYS].filter(
+    const untranslated = [
+      ...PAGE_CHROME_KEYS,
+      ...PENDING_CHROME_KEYS,
+      ...REJECTED_CHROME_KEYS,
+      ...HUB_CHROME_KEYS,
+    ].filter(
       (key) => ui[key] === ENGLISH_UI[key],
     );
     assert.deepEqual(
@@ -913,6 +927,37 @@ test('a non-English page ships no English UI chrome (KD5/R2)', async () => {
         rendered.includes(normalize(ui[key])),
         `${sitePath} is lang="${row.locale}" but does not render its own ${key} ("${ui[key]}")`,
       );
+    }
+
+    // The enrollment notice is required in its own language only while it
+    // belongs on the page: pending rows need it, an approved row must not carry
+    // a promise of a link it already has, and a refused row states the refusal.
+    // Asserting it unconditionally would have demanded the pending sentence on
+    // every page, which is how a live-link page ended up expected to promise a
+    // link it was serving.
+    // Approved: neither the pending promise nor the refusal. Refused: the
+    // refusal, and explicitly not the promise. Pending: the promise, and
+    // explicitly not the refusal.
+    const ownKey =
+      row.affiliate_enrollment === 'rejected' ? 'enrollmentRejected' : 'enrollmentPending';
+    const otherKey = ownKey === 'enrollmentPending' ? 'enrollmentRejected' : 'enrollmentPending';
+    if (row.affiliate_enrollment !== 'approved') {
+      assert.ok(
+        rendered.includes(normalize(ui[ownKey])),
+        `${sitePath} is ${row.affiliate_enrollment} but does not render ${ownKey} ("${ui[ownKey]}")`,
+      );
+    }
+    assert.ok(
+      !rendered.includes(normalize(ui[otherKey])),
+      `${sitePath} is ${row.affiliate_enrollment} yet renders ${otherKey}`,
+    );
+    if (row.affiliate_enrollment === 'approved') {
+      for (const key of [...PENDING_CHROME_KEYS, ...REJECTED_CHROME_KEYS]) {
+        assert.ok(
+          !rendered.includes(normalize(ui[key])),
+          `${sitePath} is approved yet renders ${key} ("${ui[key]}")`,
+        );
+      }
     }
   }
 });

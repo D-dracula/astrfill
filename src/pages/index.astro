@@ -15,7 +15,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Seo from '../components/Seo.astro';
-import { evaluateTable, isLiveAffiliateUrl, rankQualified } from '../../scripts/validate-data.mjs';
+import { evaluateTable, rankQualified, siteCarriesAffiliateLink } from '../../scripts/validate-data.mjs';
 import { languageName } from '../i18n/ui.mjs';
 
 const entries = await getCollection('tools');
@@ -36,11 +36,17 @@ for (const row of indexable) {
 // Sorted by locale code so the render order is deterministic regardless of the
 // order rows happen to sit in the table (KTD3).
 const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
-// Whether any qualified row is approved with a live URL. Gates the site's own
+// Whether the site carries a real affiliate link anywhere. Gates the site's own
 // affiliate claim: with no enrollment approved, nothing here is an affiliate link.
-const siteHasLiveAffiliate = indexable.some(
-  (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
-);
+//
+// This used to filter `indexable` — the rows this page links — while the locale
+// hubs filtered the *qualified* rows. The two sets differ whenever an enrolled
+// row sits between PAGE_MIN and INDEX_MIN: the root then claimed the site had
+// no affiliate links while every hub it links to disclosed one. It is the
+// qualified set, because an enrolled page is a real page whether or not it
+// earned indexing, and the shared predicate is what stops the two from drifting
+// again.
+const siteHasLiveAffiliate = siteCarriesAffiliateLink(qualified);
 
 const totalPages = indexable.length;
 const pageWord = totalPages === 1 ? 'comparison' : 'comparisons';

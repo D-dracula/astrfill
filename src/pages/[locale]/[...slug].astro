@@ -11,7 +11,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import RelatedLinks from '../../components/RelatedLinks.astro';
 import Seo from '../../components/Seo.astro';
-import { evaluateTable, isLiveAffiliateUrl, rankQualified } from '../../../scripts/validate-data.mjs';
+import { evaluateTable, isLiveAffiliateUrl, rankQualified, siteCarriesAffiliateLink } from '../../../scripts/validate-data.mjs';
 import { fill, formatNumber, languageName, resolve } from '../../i18n/ui.mjs';
 
 interface PageData {
@@ -92,9 +92,9 @@ export async function getStaticPaths() {
   // Whether the site carries an approved, live affiliate link anywhere. The
   // disclosure asserts that *this page* contains affiliate links, so pages and
   // hubs with no such link must not render it (R8/Kinsta's stated criterion).
-  const siteHasLiveAffiliate = qualified.some(
-    (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
-  );
+  // Shared with the root index through the gate, which is what stops the two
+  // surfaces from answering this question differently.
+  const siteHasLiveAffiliate = siteCarriesAffiliateLink(qualified);
 
   const routes: Route[] = [];
 

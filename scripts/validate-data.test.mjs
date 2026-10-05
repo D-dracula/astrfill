@@ -15,6 +15,7 @@ import {
   qualifyRow,
   rankQualified,
   selectSampleBatch,
+  siteCarriesAffiliateLink,
 } from './validate-data.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -423,6 +424,38 @@ test('selectSampleBatch caps the sample batch and skips excluded rows', () => {
     batch.map((r) => r.id),
     ['high', 'mid'],
   );
+});
+
+test('siteCarriesAffiliateLink asks about pages, not about indexing (R8/KTD8)', () => {
+  // The predicate three surfaces used to compute separately. A qualified row
+  // between PAGE_MIN and INDEX_MIN produces a real page with a real affiliate
+  // link — it simply is not indexable — so the site does monetize and must say
+  // so. The root index used to filter `indexable` and contradicted every hub.
+  const enrolledNoindex = evaluateTable([
+    rowWith({
+      id: 'thin',
+      demand_monthly: 60,
+      tool_slug: 'thin',
+      slug: 'thin-alternative',
+      content: undefined,
+    }),
+  ]);
+  assert.equal(siteCarriesAffiliateLink(enrolledNoindex), true);
+
+  // An un-enrolled row is not an affiliate link however indexable it is.
+  const pending = evaluateTable([rowWith({ id: 'pending', affiliate_enrollment: 'pending', affiliate_url: placeholderAffiliateUrl('pending') })]);
+  assert.equal(siteCarriesAffiliateLink(pending), false);
+
+  // Nor is an enrolled row that never produced a page (below PAGE_MIN).
+  const excluded = evaluateTable([
+    rowWith({ id: 'tiny', demand_monthly: 2, tool_slug: 'tiny', slug: 'tiny-alternative' }),
+  ]);
+  assert.equal(siteCarriesAffiliateLink(excluded), false);
+
+  // A row enrolled in a locale the gate defers produces no page, so it cannot
+  // put a link in front of a reader.
+  const deferred = evaluateTable([rowWith({ id: 'nl', locale: 'nl', slug: 'tool-alternative', affiliate_program: null, affiliate_candidates: { shortlist: [], rejected_for_launch: [] } })]);
+  assert.equal(siteCarriesAffiliateLink(deferred), false);
 });
 
 test('the committed sample table validates and yields a 3-5 page sample batch', async () => {

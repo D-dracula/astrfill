@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch } from './validate-data.mjs';
+import { evaluateTable, isLiveAffiliateUrl, rankQualified, selectSampleBatch, siteCarriesAffiliateLink } from './validate-data.mjs';
 // The origin is defined once in astro.config.mjs (SITE_URL), which reads the
 // SITE_URL env var at deploy time. It is imported for the agreement check with
 // the origin read back out of dist/, so no second copy of the domain can exist.
@@ -1457,9 +1457,19 @@ test('every page that can monetize discloses it in its own language (R8)', async
   }
 
   // Hubs disclose only when the site carries an approved link somewhere — a
-  // hub's own links are ordinary internal ones.
-  const siteLive = qualifiedRows.some(
-    (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+  // hub's own links are ordinary internal ones. The predicate is the gate's, not
+  // a third inline copy: the root index used to filter the *indexable* rows
+  // while the hubs filtered the *qualified* ones, so an enrolled page between
+  // PAGE_MIN and INDEX_MIN made `/` deny the site's monetization while every hub
+  // it links to disclosed one. See the isolated build in
+  // scripts/scaling-spot-check.test.mjs, which reproduces that state.
+  const siteLive = siteCarriesAffiliateLink(evaluateTable(rows));
+  assert.equal(
+    siteLive,
+    qualifiedRows.some(
+      (row) => row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+    ),
+    'the shared predicate disagrees with a per-row scan of the qualified set',
   );
   for (const locale of new Set(indexableRows.map((row) => row.locale))) {
     const hubHtml = await readFile(fileFor(`/${locale}/`), 'utf8');

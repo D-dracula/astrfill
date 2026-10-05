@@ -386,6 +386,43 @@ export function qualifyRow(row, hasProgram) {
 }
 
 /**
+ * Does the built site carry at least one real affiliate link?
+ *
+ * Three surfaces make a claim about this and each computed it separately:
+ * the root index filtered the *indexable* rows, the locale hubs and the page
+ * disclosure filtered the *qualified* rows, and the build assertions filtered
+ * the qualified rows a third time inline. Those sets differ whenever an
+ * enrolled row is qualified but not indexable — a page with demand between
+ * PAGE_MIN and INDEX_MIN, which is exactly what the committed table cannot
+ * express because every row is `pending`.
+ *
+ * Probed that state (the only approved row being a demand-60 `noindex` page):
+ *
+ *   raycast qualified: true | indexable: false
+ *   root index claims affiliate links : false
+ *   /en/ /es/ /de/ hub discloses       : true
+ *   noindex page carries sponsored link: true
+ *
+ * So `/` told a visitor the site has no affiliate links while every page it
+ * links to said otherwise — the site's one commercial fact, contradicted by
+ * the front door. R8 is a statement about the site, and the page carrying the
+ * link is a real page whether or not it earned indexing, so the honest basis
+ * is the *qualified* set: rows that actually produced a route. `indexable` was
+ * never the right question, it is KTD8's crawl-budget question.
+ *
+ * Exported from the gate so the templates and the assertions cannot drift
+ * apart again — the same reason `isLiveAffiliateUrl` is shared.
+ *
+ * @param {EvaluatedRow[]} evaluated rows as returned by `evaluateTable`
+ * @returns {boolean}
+ */
+export function siteCarriesAffiliateLink(evaluated) {
+  return evaluated.some(
+    (row) => row.qualified && row.affiliate_enrollment === 'approved' && isLiveAffiliateUrl(row.affiliate_url),
+  );
+}
+
+/**
  * Every row flagged, in table order.
  * @param {ToolRow[]} rows
  * @returns {EvaluatedRow[]}

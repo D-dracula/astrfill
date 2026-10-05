@@ -370,6 +370,85 @@ test('a locale with only refusals is deferred entirely (R2/AE2)', { timeout: 300
 });
 
 /**
+ * The root index and the locale hubs both make the site's one commercial claim
+ * — "some outbound links here are affiliate links" — and they computed it over
+ * different row sets: `/` filtered the *indexable* rows, the hubs filtered the
+ * *qualified* rows. Those differ exactly when the only enrolled row sits between
+ * PAGE_MIN and INDEX_MIN, which no committed row can be: every row in
+ * `data/tools.json` is `pending`, so the site has no affiliate link at all and
+ * both answers are `false`. Reading the table proves nothing.
+ *
+ * Probed with the only approved row set to a demand-60 page (`noindex` but
+ * qualified). Before the fix:
+ *
+ *   root index claims affiliate links : false
+ *   /en/ /es/ /de/ hub discloses       : true
+ *
+ * The front door told a visitor the site earns nothing while every page it
+ * links to said otherwise. The hub answer is the correct one: an enrolled page
+ * is a real page whether or not it earned indexing, and KTD8's indexable tier
+ * is a crawl-budget decision, not a statement about whether the site monetizes.
+ */
+test('the root index and the hubs agree on whether the site monetizes (R8)', { timeout: 300_000 }, async (t) => {
+  const { workdir, astroEntry } = await isolatedProject(t);
+
+  const dataPath = path.join(workdir, 'data', 'tools.json');
+  const rows = JSON.parse(await readFile(dataPath, 'utf8'));
+  // `en-raycast-alternative` has demand 60: qualified (>= PAGE_MIN 10) but not
+  // indexable (< INDEX_MIN 100). Enrolling it is the whole point of the probe.
+  const TARGET = 'en-raycast-alternative';
+  const LIVE_URL = 'https://partner.example/probe?aff=1';
+  const enrolled = rows.map((row) =>
+    row.id === TARGET ? { ...row, affiliate_enrollment: 'approved', affiliate_url: LIVE_URL } : row,
+  );
+  await writeFile(dataPath, `${JSON.stringify(enrolled, null, 2)}\n`);
+
+  const { evaluateTable, rankQualified, siteCarriesAffiliateLink } = await import('./validate-data.mjs');
+  const ranked = rankQualified(evaluateTable(enrolled));
+  const target = ranked.find((row) => row.id === TARGET);
+  assert.ok(target?.qualified, `${TARGET} must be qualified for this probe to mean anything`);
+  assert.equal(target.indexable, false, 'the probe row must be noindex, or it tests nothing new');
+  assert.equal(
+    siteCarriesAffiliateLink(ranked),
+    true,
+    'an enrolled qualified page is enough for the site to carry an affiliate link',
+  );
+
+  const outDir = path.join(workdir, 'dist');
+  const result = spawnSync(process.execPath, [astroEntry, 'build', '--outDir', outDir], {
+    cwd: workdir,
+    encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+  assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
+
+  const { resolve } = await import('../src/i18n/ui.mjs');
+  const rootHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
+  const pageHtml = await readFile(path.join(outDir, 'en', 'raycast-alternative', 'index.html'), 'utf8');
+
+  // The page carries the link, so the site does monetize.
+  assert.match(pageHtml, /rel="sponsored nofollow"/, 'the enrolled page lost its sponsored link');
+  assert.match(
+    pageHtml,
+    /name="robots" content="noindex/,
+    'the probe row must stay noindex — this is the state under test',
+  );
+
+  // Every surface must say so, including the root index.
+  assert.ok(
+    rootHtml.includes('Some outbound links are affiliate links'),
+    'the root index denies an affiliate link the site demonstrably carries',
+  );
+  for (const locale of ['en', 'es', 'de']) {
+    const hubHtml = await readFile(path.join(outDir, locale, 'index.html'), 'utf8');
+    assert.ok(
+      hubHtml.includes(resolve(locale).affiliateDisclosure),
+      `/${locale}/ lost its disclosure while the root index kept one`,
+    );
+  }
+});
+
+/**
  * U4 step 1 turns every row's placeholder into a real tracking URL and flips
  * `affiliate_enrollment` to `approved`. That state is the site's *purpose* — R8
  * monetizes through affiliate links alone, R9's success criterion is the first

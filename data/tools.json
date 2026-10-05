@@ -19,7 +19,7 @@
       "picks": [
         {
           "name": "Microsoft Teams",
-          "url": "https://www.microsoft.com/microsoft-teams/",
+          "url": "https://www.microsoft.com/en-us/microsoft-teams/group-chat-software/",
           "pricing": "Bundled inside Microsoft 365 business plans; Microsoft's own price list puts Teams at roughly $1.60–$3.20 per user/month inside the suite",
           "best_for": "Teams already paying for Microsoft 365 — chat becomes a line item, not a second subscription"
         },
@@ -137,7 +137,7 @@
       "picks": [
         {
           "name": "Fathom",
-          "url": "https://fathom.video/",
+          "url": "https://www.fathom.ai/",
           "pricing": "Free: unlimited recordings, transcriptions and storage, with 5 AI summaries per month; roughly $15/user/month billed annually",
           "best_for": "Individuals and small teams who want an easy free entry point with generous storage"
         },
@@ -257,7 +257,7 @@
         },
         {
           "name": "LaunchBar",
-          "url": "https://www.obdev.at/launchbar/",
+          "url": "https://www.obdev.at/products/launchbar/index.html",
           "pricing": "One-time paid license",
           "best_for": "Adaptive search users who want a single fast command surface"
         }
@@ -493,7 +493,7 @@
         },
         {
           "name": "Trae",
-          "url": "https://trae.ai/pricing",
+          "url": "https://www.trae.ai/pricing",
           "pricing": "Free 0 USD con uso limitado y autocompletado limitado; Pro 20 USD al mes con 20 USD de uso, autocompletado ilimitado y hasta 10 tareas cloud concurrentes; Pro+ 60 USD al mes con 60 USD de uso y 15 tareas; Ultra 200 USD al mes con 200 USD de uso, acceso anticipado a modelos y 20 tareas",
           "best_for": "Quien quiere un saldo de uso mensual amplio y un límite alto de concurrencia para agentes en la nube"
         }
@@ -525,7 +525,7 @@
         },
         {
           "label": "Trae — pricing (Free, Pro 20 USD, Pro+ 60 USD, Ultra 200 USD con uso incluido)",
-          "url": "https://trae.ai/pricing",
+          "url": "https://www.trae.ai/pricing",
           "retrieved": "2026-10-04"
         },
         {
@@ -716,7 +716,7 @@
       "picks": [
         {
           "name": "Fathom",
-          "url": "https://fathom.video/pricing",
+          "url": "https://www.fathom.ai/pricing",
           "pricing": "Free: grabaciones, resúmenes instantáneos e integraciones con LLMs sin coste y sin límite de tiempo anunciado; Team 15 USD por usuario al mes con 2 usuarios como mínimo, reuniones capturadas y resúmenes ilimitados; Business 25 USD por usuario al mes con sincronización de campos de CRM y métricas de coaching; las cuentas de equipo tienen garantía de 90 días",
           "best_for": "Equipos pequeños que quieren empezar gratis sin tope mensual de transcripción y pagar después por usuario"
         },
@@ -750,7 +750,7 @@
       "sources": [
         {
           "label": "Fathom — pricing (Free sin coste, Team 15 USD, Business 25 USD por usuario al mes)",
-          "url": "https://fathom.video/pricing",
+          "url": "https://www.fathom.ai/pricing",
           "retrieved": "2026-10-04"
         },
         {
@@ -833,23 +833,23 @@
       ]
     },
     "content": {
-      "intro": "Notion ist bequem, aber drei Dinge treiben Teams zum Wechsel: der Preis pro Mitglied, die Bindung an Notion-eigene Datenbanken und die Frage, ob die Daten beim Anbieter liegen. Die Alternativen unten unterscheiden sich genau dort — Anytype verschlüsselt und ist selbst hostbar, Coda behandelt Dokumente als Datenbankzeilen, Craft ist auf Dokumentgestaltung ausgelegt. Alle Preise wurden direkt von den Preisseiten der Anbieter abgelesen.",
+      "intro": "Notion ist bequem, aber drei Dinge treiben Teams zum Wechsel: der Preis pro Mitglied, die Bindung an Notion-eigene Datenbanken und die Frage, ob die Daten beim Anbieter liegen. Die Alternativen unten unterscheiden sich genau dort — Anytype verschlüsselt und ist selbst hostbar, Superhuman (früher Coda) behandelt Dokumente als Datenbankzeilen, Craft ist auf Dokumentgestaltung ausgelegt. Alle Preise wurden direkt von den Preisseiten der Anbieter abgelesen.",
       "picks": [
         {
           "name": "Anytype",
-          "url": "https://anytype.io/pricing",
+          "url": "https://anytype.io/pricing/",
           "pricing": "Free: 100 MB remote storage, 10 shared channels, unlimited private channels; Plus 4 USD/Monat mit 1 GB; Pro 8 USD/Monat mit 10 GB; Ultra 16 USD/Monat mit 100 GB — jeweils mit 30 Tage Geld-zurück-Garantie",
           "best_for": "Teams, die ihre Workspace-Daten verschlüsselt und bei sich selbst halten wollen statt bei einem US-Anbieter"
         },
         {
           "name": "Coda",
-          "url": "https://coda.io/pricing",
+          "url": "https://superhuman.com/plans/docs",
           "pricing": "Free: 0 EUR mit kollaborativen Docs, Tabellen, Formeln und Automationen; Pro 12 EUR pro Doc Maker/Monat bei jährlicher Abrechnung (15 EUR bei monatlicher Abrechnung); Business 33 EUR pro Doc Maker/Monat jährlich (40 EUR monatlich) mit Datenbanken, unbegrenzter Automation und privaten Teamordnern",
           "best_for": "Wem ein Notion-Ersatz wichtiger ist als ein Dokument-Editor, weil Tabellen, Formeln und Automationen im selben Doc laufen"
         },
         {
           "name": "Craft",
-          "url": "https://craft.do/pricing",
+          "url": "https://www.craft.do/pricing",
           "pricing": "Free: 0 EUR mit 1500 Blöcken, 1 GB Speicher, 25 MB Medienlimit und 7 Tagen Versionsverlauf; Plus 8 EUR/Monat bzw. 6,40 EUR bei jährlicher Abrechnung ohne Inhaltslimit und unbegrenztem Speicher; Family 15 EUR (12 EUR jährlich) für 2 bis 6 Plus-Konten; Team 50 EUR/Monat für bis zu 10 Plus-Konten",
           "best_for": "Wem es um hochwertige Dokumente und Präsentationen geht und die Notion-Datenbank für zweitrangig hält"
         }
@@ -880,17 +880,17 @@
         },
         {
           "label": "Anytype pricing (Free / Plus 4 USD / Pro 8 USD / Ultra 16 USD)",
-          "url": "https://anytype.io/pricing",
+          "url": "https://anytype.io/pricing/",
           "retrieved": "2026-10-04"
         },
         {
-          "label": "Coda pricing (Free / Pro 12 EUR / Business 33 EUR pro Doc Maker und Monat, jährlich)",
-          "url": "https://coda.io/pricing",
+          "label": "Superhuman (formerly Coda) pricing — the page coda.io/pricing now redirects to",
+          "url": "https://superhuman.com/plans/docs",
           "retrieved": "2026-10-04"
         },
         {
           "label": "Craft pricing (Free / Plus 8 EUR bzw. 6,40 EUR jährlich / Family 15 EUR / Team 50 EUR)",
-          "url": "https://craft.do/pricing",
+          "url": "https://www.craft.do/pricing",
           "retrieved": "2026-10-04"
         }
       ]

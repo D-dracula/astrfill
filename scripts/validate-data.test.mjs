@@ -8,7 +8,9 @@ import {
   CITATION_PATH_FILLER,
   INDEX_MIN,
   PAGE_MIN,
+  PRICE_FIGURE,
   assertValidRows,
+  citedDomains,
   demandSourceLocales,
   evaluateTable,
   isLiveAffiliateUrl,
@@ -16,8 +18,10 @@ import {
   placeholderAffiliateUrl,
   qualifyRow,
   rankQualified,
+  registrableDomain,
   selectSampleBatch,
   siteCarriesAffiliateLink,
+  statesPriceFigure,
 } from './validate-data.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -57,14 +61,23 @@ const baseRow = {
   content: {
     intro: 'Tool alternatives compared on price and onboarding.',
     picks: [
-      { name: 'Tool A', url: 'https://a.example.com', pricing: 'Free', best_for: 'small teams' },
-      { name: 'Tool B', url: 'https://b.example.com', pricing: '$10/mo', best_for: 'larger teams' },
+      { name: 'Tool A', url: 'https://alpha.example.com', pricing: 'Free', best_for: 'small teams' },
+      { name: 'Tool B', url: 'https://beta.example.net', pricing: '$10/mo', best_for: 'larger teams' },
     ],
     faq: [
       { q: 'Is there a free tier?', a: 'Yes, Tool A has one.' },
       { q: 'Which is cheapest?', a: 'Tool A at $0.' },
     ],
-    sources: [{ label: 'Tool A pricing', url: 'https://a.example.com/pricing', retrieved: '2026-10-03' }],
+    sources: [
+      { label: 'Tool A pricing', url: 'https://alpha.example.com/pricing', retrieved: '2026-10-03' },
+      // `picks[1].pricing` is "$10/mo", so this row needs Tool B's own pricing
+      // page cited or it fails the per-vendor price gate. It did: the fixture
+      // below had every host under `example.com`, which reduces to one domain
+      // and made "is this the same vendor" unanswerable — the assertions that
+      // depended on it were passing for the wrong reason. A fixture has to be
+      // valid under the gate it is used to test.
+      { label: 'Tool B pricing', url: 'https://beta.example.net/pricing', retrieved: '2026-10-03' },
+    ],
   },
 };
 
@@ -653,6 +666,7 @@ test('a citation a reader could never open is refused (R5)', () => {
   real.content.picks[0].url = 'https://www.notion.com/pricing';
   real.content.picks[1].url = 'https://linear.app/pricing#plans';
   real.content.sources[0].url = 'https://www.notion.com/help/pricing-changes';
+  real.content.sources[1].url = 'https://linear.app/pricing';
   assert.doesNotThrow(() => assertValidRows([real]));
 
   // Rows with no authored content have no citations to check.
@@ -661,6 +675,163 @@ test('a citation a reader could never open is refused (R5)', () => {
   // The fence list is the inspectable contract, not an open-ended blacklist.
   assert.ok(CITATION_PATH_FILLER.includes('nonexistent'));
   assert.ok(CITATION_PATH_FILLER.includes('tbd'));
+});
+
+test('a price with no citation from that vendor is refused (R5)', () => {
+  // Every page tells the reader its prices were read from the sources it lists
+  // at the bottom, so a price the citation list cannot cover is a promise the
+  // page does not keep. Nothing checked coverage: the shape gate above only asks
+  // whether a URL is https and real, never whether it is the vendor being
+  // priced. Probing `/en/granola-alternative/` — which printed three vendors'
+  // prices and cited one blog post about them — is what this closes.
+  //
+  // The obligation is per-vendor. A third-party comparison is not the vendor's
+  // price list, whatever it happens to say, so a row citing only a blog while
+  // pricing three vendors fails.
+
+  const unciteVendor = rowWith({});
+  unciteVendor.content.picks[1].pricing = 'Pro 19 USD per user/month';
+  // Drop Tool B's pricing page: the state is "a price whose vendor is cited
+  // nowhere", which the fixture's second source would otherwise satisfy.
+  unciteVendor.content.sources = unciteVendor.content.sources.filter(
+    (source) => !source.url.includes('beta.example.net'),
+  );
+  assert.throws(
+    () => assertValidRows([unciteVendor]),
+    /pick "Tool B" states a price .* but no source on this page cites example\.net/,
+    'a price whose vendor is nowhere in the citation list must fail validation',
+  );
+
+  // The fix is the citation, not the removal of the price — and the gate accepts
+  // the `www.` form of the vendor's own domain.
+  const cited = rowWith({});
+  cited.content.picks[1].pricing = 'Pro 19 USD per user/month';
+  cited.content.sources[1].url = 'https://www.beta.example.net/pricing';
+  assert.doesNotThrow(
+    () => assertValidRows([cited]),
+    'adding the vendor\'s own pricing page satisfies the gate',
+  );
+
+  // Falsification: the same row must fail with *no* such citation, so the
+  // passing case above is the gate working and not a fixture that validates for
+  // some unrelated reason.
+  assert.throws(() => assertValidRows([unciteVendor]), /cites example\.net/);
+
+  // A pick that states no price asserts nothing a citation could support, and
+  // demanding one would force filler citations — the failure this gate exists to
+  // prevent. `baseRow.picks[0].pricing` is 'Free', and the committed table has
+  // real rows in this state ("Self-hosted, open-source core; cost is
+  // infrastructure only").
+  const noPrice = rowWith({});
+  noPrice.content.picks[0].pricing = 'Self-hosted, open-source core; cost is infrastructure only';
+  assert.doesNotThrow(() => assertValidRows([noPrice]));
+
+  // The www prefix is not a different vendor: a citation to
+  // `www.beta.example.net` sources a pick on `beta.example.net`.
+  const wwwPrefixed = rowWith({});
+  wwwPrefixed.content.picks[1].pricing = '$19/user/month';
+  wwwPrefixed.content.sources[0].url = 'https://www.beta.example.net/pricing';
+  assert.doesNotThrow(() => assertValidRows([wwwPrefixed]));
+
+  // A different vendor's page is not this vendor's citation, even at the same
+  // price. This is the case a per-page "has enough sources" rule would pass.
+  const wrongVendor = rowWith({});
+  wrongVendor.content.picks[1].pricing = '$19/user/month';
+  wrongVendor.content.sources = [
+    { label: 'A rival, quoting the same price', url: 'https://competitor.example.org/pricing', retrieved: '2026-10-05' },
+  ];
+  assert.throws(() => assertValidRows([wrongVendor]), /cites example\.net/);
+
+  // Subdomains are not a way around it either.
+  const subdomain = rowWith({});
+  subdomain.content.picks[1].pricing = '$19/user/month';
+  subdomain.content.sources[1].url = 'https://eu.beta.example.net/pricing';
+  assert.doesNotThrow(() => assertValidRows([subdomain]));
+
+  // Rows with no authored content print no prices.
+  assert.doesNotThrow(() => assertValidRows([rowWith({ content: undefined })]));
+});
+
+test('a price figure is read as currency, not as any digit (R5)', () => {
+  // The discriminator between a price and a non-price figure in the table's own
+  // copy. Getting this wrong in the permissive direction demands a pricing-page
+  // citation for a storage allowance; getting it wrong in the strict direction
+  // lets a price through uncited. Both are silent.
+  const isPrice = (s) => PRICE_FIGURE.test(s);
+
+  // Prices, in every notation the four locales actually use.
+  assert.ok(isPrice('Free: 0 EUR with collaborative docs'));
+  assert.ok(isPrice('Plus 4 USD/Monat mit 1 GB'));
+  assert.ok(isPrice("about $10/user/month billed annually"));
+  assert.ok(isPrice('Pro 8,33 USD por usuario al mes facturado anualmente'));
+  assert.ok(isPrice("Microsoft's own price list puts Teams at roughly $1.60–$3.20 per user/month"));
+  assert.ok(isPrice('£7 per seat'));
+  // A free tier's price is still a price claim: `de/notion-alternative` states
+  // Craft at "Free: 0 EUR" and must cite craft.do for it, which it does.
+  assert.ok(isPrice('Free: 0 EUR mit 1500 Blöcken, 1 GB Speicher'));
+  assert.ok(isPrice('ca. 19 CHF/Monat'));
+
+  // Not prices: allowances, limits, durations, block counts. These appear
+  // verbatim in the committed table.
+  assert.ok(!isPrice('Free: 300 transcription minutes per month with a 30-minute cap'));
+  assert.ok(!isPrice('Free: 100 MB remote storage, 10 shared channels, unlimited private channels'));
+  assert.ok(!isPrice('Free up to 10 clipboard clips'));
+  assert.ok(!isPrice('Free: 1500 Blöcken, 1 GB Speicher, 25 MB Medienlimit'));
+  assert.ok(!isPrice('Self-hosted, open-source core; cost is infrastructure only'));
+  assert.ok(!isPrice('One-time paid license'));
+
+  // The words a currency code appears in must not be enough on their own: a
+  // source label mentioning "USD" is not a price claim.
+  assert.ok(!isPrice('Prices in USD'));
+
+  assert.equal(statesPriceFigure({ pricing: '$1' }), true);
+  assert.equal(statesPriceFigure({ pricing: 'Free' }), false);
+  assert.equal(statesPriceFigure({}), false);
+  assert.equal(statesPriceFigure(undefined), false);
+});
+
+test('registrableDomain matches a vendor across its subdomains, not across sites (R5)', () => {
+  // The gate's whole adjudication is "is this the same vendor", so the reduction
+  // has to survive a `www.` prefix and a country subdomain, and must not merge
+  // two unrelated hosts.
+  assert.equal(registrableDomain('www.microsoft.com'), 'microsoft.com');
+  assert.equal(registrableDomain('microsoft.com'), 'microsoft.com');
+  assert.equal(registrableDomain('WWW.MICROSOFT.COM'), 'microsoft.com');
+  assert.equal(registrableDomain('eu.b.example.com'), 'example.com');
+  assert.equal(registrableDomain('fathom.ai'), 'fathom.ai');
+  assert.equal(registrableDomain('superhuman.com'), 'superhuman.com');
+  assert.equal(registrableDomain(''), '');
+  assert.equal(registrableDomain(undefined), '');
+  // A trailing dot is a legal FQDN root and must not create a `com.` domain.
+  assert.equal(registrableDomain('www.notion.com.'), 'notion.com');
+
+  // The reduction is deliberately two labels plus a named list of multi-label
+  // suffixes, not a public-suffix list: the gate only has to decide "is this
+  // citation the vendor whose price is printed", and every real host in the
+  // table reduces correctly. The documented edge is that an unknown multi-label
+  // suffix (`vendor.example`) would collapse into one domain — the permissive
+  // direction, which can only ever over-credit a citation, never withhold one.
+  assert.equal(registrableDomain('docs.trae.ai'), 'trae.ai');
+  assert.equal(registrableDomain('help.fathom.ai'), 'fathom.ai');
+
+  // Two-label public suffixes would otherwise merge unrelated sites under the
+  // suffix itself.
+  assert.equal(registrableDomain('shop.example.co.uk'), 'example.co.uk');
+  assert.equal(registrableDomain('blog.example.org.uk'), 'example.org.uk');
+  assert.notEqual(registrableDomain('a.co.uk'), registrableDomain('b.co.uk'));
+
+  // A single label is not a vendor host; returned as-is rather than throwing.
+  assert.equal(registrableDomain('localhost'), 'localhost');
+
+  // citedDomains reads the row's own source list, and an unparseable URL there
+  // is adjudicated by the shape gate — it must not throw here.
+  assert.deepEqual(
+    [...citedDomains({ sources: [{ url: 'https://www.notion.com/pricing' }, { url: 'https://anytype.io/pricing/' }] })],
+    ['notion.com', 'anytype.io'],
+  );
+  assert.deepEqual([...citedDomains({ sources: [] })], []);
+  assert.deepEqual([...citedDomains(undefined)], []);
+  assert.deepEqual([...citedDomains({ sources: [{ url: 'not a url' }] })], []);
 });
 
 test('the committed sample table validates and yields a 3-5 page sample batch', async () => {

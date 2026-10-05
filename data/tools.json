@@ -20,7 +20,7 @@
         {
           "name": "Microsoft Teams",
           "url": "https://www.microsoft.com/en-us/microsoft-teams/group-chat-software/",
-          "pricing": "Bundled inside Microsoft 365 business plans; Microsoft's own price list puts Teams at roughly $1.60–$3.20 per user/month inside the suite",
+          "pricing": "Microsoft 365 Business Basic 7 USD, Business Standard 23,50 USD and Business Premium 32 USD per user/month, paid yearly — Teams ships in all three, so chat is a line item of the suite rather than a second subscription",
           "best_for": "Teams already paying for Microsoft 365 — chat becomes a line item, not a second subscription"
         },
         {
@@ -65,6 +65,11 @@
           "label": "12 Best Microsoft Teams Alternatives for 2026",
           "url": "https://www.rock.so/blog/microsoft-teams-alternatives",
           "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Microsoft 365 Business plan pricing (Basic 7 USD / Standard 23,50 USD / Premium 32 USD por usuario y mes, pago anual)",
+          "url": "https://www.microsoft.com/en-us/microsoft-365/business/compare-all-microsoft-365-business-products",
+          "retrieved": "2026-10-05"
         }
       ]
     },
@@ -138,19 +143,19 @@
         {
           "name": "Fathom",
           "url": "https://www.fathom.ai/",
-          "pricing": "Free: unlimited recordings, transcriptions and storage, with 5 AI summaries per month; roughly $15/user/month billed annually",
+          "pricing": "Free: unlimited recordings and transcriptions with instant AI call summaries; Team 15 USD per user/month with a 2-user minimum, Business 25 USD per user/month",
           "best_for": "Individuals and small teams who want an easy free entry point with generous storage"
         },
         {
           "name": "Otter.ai",
           "url": "https://otter.ai/",
-          "pricing": "Free: 300 transcription minutes per month with a 30-minute cap per conversation; about $8.33/user/month billed annually",
+          "pricing": "Basic Free with 300 transcription minutes per month; Pro 8,33 USD per user/month billed annually (16,99 USD monthly), Business 19,99 USD per user/month",
           "best_for": "Live collaboration and real-time transcription during the meeting itself"
         },
         {
           "name": "Fireflies.ai",
           "url": "https://fireflies.ai/",
-          "pricing": "Free: 800 minutes of total storage; about $10/user/month billed annually",
+          "pricing": "Free: unlimited transcription with 400 minutes of storage per team; Pro 10 USD per seat/month billed annually (18 USD monthly), Business 19 USD per seat/month annually",
           "best_for": "Sales teams that need conversation intelligence pushed into a CRM"
         }
       ],
@@ -173,6 +178,21 @@
           "label": "Meeting note tool pricing: Granola vs. Fireflies vs. Fathom vs. Otter",
           "url": "https://www.granola.ai/blog/meeting-note-tool-pricing-granola-vs-fireflies-fathom-otter",
           "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Fathom pricing (Free sin coste; Team 15 USD por usuario al mes con mínimo de 2 usuarios; Business 25 USD)",
+          "url": "https://www.fathom.ai/pricing",
+          "retrieved": "2026-10-05"
+        },
+        {
+          "label": "Otter.ai pricing (Basic Free 300 min; Pro 8,33 USD por usuario y mes con pago anual; Business 19,99 USD)",
+          "url": "https://otter.ai/pricing",
+          "retrieved": "2026-10-05"
+        },
+        {
+          "label": "Fireflies.ai pricing (Free con 400 min de almacenamiento por equipo; Pro 10 USD por asiento y mes con pago anual; Business 19 USD)",
+          "url": "https://fireflies.ai/pricing",
+          "retrieved": "2026-10-05"
         }
       ]
     },
@@ -364,7 +384,7 @@
         {
           "name": "Microsoft Teams",
           "url": "https://www.microsoft.com/es-es/microsoft-teams/",
-          "pricing": "Incluido en los planes de Microsoft 365; la lista de precios de Microsoft sitúa Teams en torno a 1,60–3,20 USD por usuario y mes dentro del paquete",
+          "pricing": "Microsoft 365 Business Basic 7 USD, Business Standard 23,50 USD y Business Premium 32 USD por usuario y mes con pago anual — Teams viene incluido en los tres, así que el chat es una línea del paquete y no una segunda suscripción",
           "best_for": "Equipos que ya pagan Microsoft 365 y quieren eliminar una segunda suscripción de chat"
         },
         {
@@ -409,6 +429,11 @@
           "label": "8 excelentes alternativas a Microsoft Teams para probar en 2026",
           "url": "https://www.larksuite.com/es_mx/blog/microsoft-teams-alternative",
           "retrieved": "2026-10-03"
+        },
+        {
+          "label": "Precios de los planes Microsoft 365 Business (Basic 7 USD / Standard 23,50 USD / Premium 32 USD por usuario y mes, pago anual)",
+          "url": "https://www.microsoft.com/en-us/microsoft-365/business/compare-all-microsoft-365-business-products",
+          "retrieved": "2026-10-05"
         }
       ]
     },

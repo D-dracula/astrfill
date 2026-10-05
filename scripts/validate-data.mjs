@@ -161,6 +161,88 @@ export const CITATION_PATH_FILLER = [
   'xxx',
 ];
 
+/**
+ * A price figure, in any of the forms the table's own copy uses: `€12`,
+ * `$1.60–$3.20`, `12 EUR`, `8,33 USD`, `15 USD por usuario al mes`.
+ *
+ * Deliberately about *currency*, not about digits. A pick's `pricing` field is
+ * full of legitimate figures that are not prices — "300 transcription minutes",
+ * "100 MB remote storage", "up to 10 clipboard clips", "1500 Blöcken" — and a
+ * check that fired on any digit would demand a pricing-page citation for a
+ * storage allowance.
+ */
+export const PRICE_FIGURE = /(?:[$€£]\s*\d)|(?:\d[\d.,]*\s*(?:USD|EUR|GBP|CHF)\b)/i;
+
+/**
+ * Second-level suffixes under which the registrable domain is the *last three*
+ * labels. Without these, `bbc.co.uk/pricing` and `shop.co.uk/pricing` would both
+ * reduce to `co.uk` and a citation to one would appear to source the other.
+ */
+const MULTI_LABEL_SUFFIXES = new Set([
+  'co.uk',
+  'org.uk',
+  'ac.uk',
+  'gov.uk',
+  'com.au',
+  'net.au',
+  'org.au',
+  'co.nz',
+  'co.jp',
+  'com.br',
+  'com.mx',
+  'co.za',
+  'com.tr',
+  'com.sg',
+  'co.in',
+]);
+
+/**
+ * The registrable domain of a hostname: `www.microsoft.com` → `microsoft.com`.
+ *
+ * @param {unknown} host
+ * @returns {string} the reduced domain, or the lowercased host when it has
+ *   fewer than two labels (never a real vendor host, but the caller must not
+ *   throw on a malformed fixture either).
+ */
+export function registrableDomain(host) {
+  if (typeof host !== 'string' || host.trim() === '') return '';
+  const labels = host.trim().toLowerCase().replace(/\.$/, '').split('.');
+  if (labels.length < 2) return labels.join('.');
+  const lastTwo = labels.slice(-2).join('.');
+  if (MULTI_LABEL_SUFFIXES.has(lastTwo) && labels.length >= 3) {
+    return labels.slice(-3).join('.');
+  }
+  return lastTwo;
+}
+
+/**
+ * The vendor domains a row actually cites in its own `sources` list.
+ * @param {PageContent} content
+ * @returns {Set<string>}
+ */
+export function citedDomains(content) {
+  const domains = new Set();
+  for (const source of content?.sources ?? []) {
+    try {
+      const domain = registrableDomain(new URL(source.url).hostname);
+      if (domain) domains.add(domain);
+    } catch {
+      // Shape is adjudicated elsewhere (the https/hostname gate above); an
+      // unparseable URL here must not mask a missing citation.
+    }
+  }
+  return domains;
+}
+
+/**
+ * Does this pick state a price figure?
+ * @param {{ pricing?: unknown }} pick
+ * @returns {boolean}
+ */
+export function statesPriceFigure(pick) {
+  return typeof pick?.pricing === 'string' && PRICE_FIGURE.test(pick.pricing);
+}
+
 const REQUIRED_FIELDS = [
   'id',
   'locale',
@@ -431,6 +513,55 @@ export function assertValidRows(rows) {
             );
           }
         }
+      }
+
+      /*
+       * A price the page cannot show its source for.
+       *
+       * Every page states in its own words that its prices were read from the
+       * sources it lists at the bottom (`evidenceNote` in `src/i18n/ui.mjs`), and
+       * R5 makes authored research the deliverable. But the citation list was
+       * only ever checked for *shape* (https, real host, no filler), never for
+       * whether it covers the prices printed above it. A row could therefore
+       * quote a vendor's price and cite nothing from that vendor at all — the
+       * page would render a number the reader is told is sourced, with no
+       * citation on the page that says so.
+       *
+       * The committed table cannot express the defect for the rows that matter:
+       * `de-notion-alternative`, `es-granola-alternative` and `es-cursor-
+       * alternativa` do cite every vendor they price, so reading the table
+       * proves nothing either way. The probe that found it states a price for a
+       * vendor no source names — 5 of 8 authored pages do this today, led by
+       * `/en/granola-alternative/`, which prints three vendors' prices and cites
+       * one blog post about them:
+       *
+       *   /en/granola-alternative/  Fathom "roughly $15/user/month billed annually"
+       *                             Otter "about $8.33/user/month billed annually"
+       *                             Fireflies "about $10/user/month billed annually"
+       *                             sources: granola.ai only
+       *
+       * The blog is a real page and its figures happen to match; the defect is
+       * not that the number is wrong but that the page promises a citation and
+       * ships none, so a reader who checks the price against the vendor's own
+       * page — the only check that settles a pricing claim — finds nothing to
+       * check. The obligation is per-vendor, not per-page: a third-party
+       * comparison is not the vendor's price list, whatever it says.
+       *
+       * Scoped to picks whose `pricing` states a currency figure. A pick with no
+       * price ("Self-hosted, open-source core; cost is infrastructure only")
+       * asserts nothing a citation could support, and demanding one would force
+       * filler citations — the failure mode this gate exists to prevent.
+       */
+      const cited = citedDomains(row.content);
+      for (const pick of row.content.picks) {
+        if (!statesPriceFigure(pick)) continue;
+        const vendor = registrableDomain(new URL(pick.url).hostname);
+        if (cited.has(vendor)) continue;
+        throw new Error(
+          `${at}: pick "${pick.name}" states a price (${JSON.stringify(pick.pricing.slice(0, 80))}) but no source ` +
+            `on this page cites ${vendor} — the page tells the reader its prices come from the sources it lists, ` +
+            `so a vendor's price must be cited from that vendor (R5). Cited domains: ${[...cited].sort().join(', ') || 'none'}`,
+        );
       }
     }
 

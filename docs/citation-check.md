@@ -41,6 +41,37 @@ now reads "Superhuman (früher Coda)". The figures did not change — the Superh
 plans page publishes the same €12 / €15 / €33 / €40 per Doc Maker that the page
 quotes — but the vendor name a reader would find at the citation did.
 
+## Result — 2026-10-05 (later run), 34 citations
+
+Re-run after the per-vendor price gate was added and the gaps it found were
+filled. **34 citations, all 2xx, exit 0.** The new ones:
+
+| Added to | URL | Why |
+|---|---|---|
+| `en/slack-alternative` | `microsoft.com/en-us/microsoft-365/business/compare-all-microsoft-365-business-products` | The page priced Microsoft Teams and cited nothing from Microsoft. |
+| `es/slack-alternativa` | same URL | Same price, same absence. |
+| `en/granola-alternative` | `fathom.ai/pricing` | Three vendors priced, one blog cited. |
+| `en/granola-alternative` | `otter.ai/pricing` | " |
+| `en/granola-alternative` | `fireflies.ai/pricing` | " |
+
+Reading those pages to write the citations is what surfaced the stale figures,
+and that is the more serious half of this run:
+
+- **Microsoft no longer publishes $1.60–$3.20.** Its Business comparison page now
+  shows Basic **$7.00**, Standard **$23.50** and Premium **$32.00** per user/month
+  paid yearly. The English and Spanish Slack pages both carried the old range,
+  attributed to "Microsoft's own price list". Both now quote the current figures.
+- **Fathom's free tier is not capped at 5 AI summaries.** The page says
+  "Unlimited meetings captured & instant AI summaries", and Team is **$15** per
+  user/month with a 2-user minimum, not an annual-billed figure as the page
+  claimed. Business is $25.
+- **Fireflies' free tier stores 400 minutes per team, not 800.** Pro is $10 per
+  seat/month billed annually ($18 monthly), Business $19.
+
+So the citation gap was not only an unkept promise; following it to the vendors is
+what proved three prices across two pages were out of date. Reachability alone
+could not have found that — a stale price lives on a page that answers 200.
+
 ## The declared bot wall
 
 `www.microsoft.com/es-es/microsoft-teams/` returns 403 to a scripted request from this
@@ -56,3 +87,17 @@ That needs a human reading the citation against the sentence, which is why the p
 were read off the vendors' own pages in the first place and why each source carries a
 `retrieved` date. Re-run this script when the table changes, and re-read the pricing
 when a landing URL changes — which is exactly what happened to Coda.
+
+**The offline gate closes half of this, not the half that matters.** A citation's
+*shape* is checked in `npm test`, and `scripts/validate-data.mjs` now also checks that
+a pick stating a price is cited from that pick's own vendor. So a page can no longer
+say "these prices come from the sources below" and ship no citation for one of them.
+But nothing — offline or online — compares a quoted figure against the text on the
+landing page. That is exactly how "$1.60–$3.20 per user/month" survived on two pages
+while Microsoft published $7.00 / $23.50 / $32.00: every URL answered 200, and the
+figure was attributed to a price list that no longer said it.
+
+Closing that needs either a reader or a capture of the vendor page's text next to the
+figure it came from, which is a larger change than this script. Until then the honest
+statement is: the citation is openable, the citation is the vendor's own, and the
+figure was read off it on the `retrieved` date — not that the figure is current.

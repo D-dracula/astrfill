@@ -1528,7 +1528,7 @@ test('every page that can monetize discloses it in its own language (R8)', async
   // The root index makes the same claim in its own words.
   const rootHtml = await readFile(fileFor('/'), 'utf8');
   assert.equal(
-    rootHtml.includes('Some outbound links are affiliate links'),
+    rootHtml.includes(resolve('en').siteAffiliateNotice),
     siteLive,
     `the root index claims affiliate links while siteLive is ${siteLive}`,
   );

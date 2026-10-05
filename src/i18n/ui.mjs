@@ -26,6 +26,10 @@
  * @property {string} affiliateDisclosure Statement that the site earns a commission on some outbound
  *   links. R8 monetizes through affiliate links only, and it must say so on the page carrying the
  *   link (see the R8 assertion in scripts/build-assertions.test.mjs).
+ * @property {string} siteAffiliateNotice The root index's site-wide affiliate sentence.
+ *   English only by design — `/` is the x-default language picker and declares
+ *   lang="en" — but it lives here so the string has one source instead of a copy
+ *   in the template plus a literal grep in each test that checks it.
  * @property {string} evidenceNote Where the page's prices and features come from. Rendered on
  *   product pages only, immediately after `affiliateDisclosure`, and it is a claim about this
  *   page's geometry — which is why it is not part of `affiliateDisclosure`. See the note there.
@@ -61,6 +65,13 @@ const EN = {
   demandHeading: 'Verified demand',
   demandSentence: '{n} searches per month for this query. Source: {source}.',
   cta: 'See the top pick',
+  // The `<code>` element around rel= was dropped and its text folded in here: an
+  // attribute value in this table contains double quotes, which Astro escapes to
+  // `&quot;` in the output, so a test comparing the raw string against rendered
+  // HTML can never match it. One source of truth beats markup that cannot be
+  // asserted.
+  siteAffiliateNotice:
+    'Some outbound links are affiliate links. They are marked rel=sponsored nofollow and never change what we recommend.',
   affiliateDisclosure:
     'Some outbound links on this page are affiliate links. If you click one and buy through it, astrfill may earn a commission at no extra cost to you. It never changes which tool we rank first.',
   evidenceNote:

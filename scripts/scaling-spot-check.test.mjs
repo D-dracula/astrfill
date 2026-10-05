@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
+import { resolve } from '../src/i18n/ui.mjs';
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 
@@ -282,7 +284,6 @@ test('a refused enrollment is disclosed as a refusal, not as a pending applicati
   });
   assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
 
-  const { resolve } = await import('../src/i18n/ui.mjs');
   const ui = resolve(target.locale);
 
   // The refused row keeps its page but says what happened, and offers no way to
@@ -422,7 +423,6 @@ test('the root index and the hubs agree on whether the site monetizes (R8)', { t
   });
   assert.equal(result.status, 0, `astro build failed:\n${result.stdout}\n${result.stderr}`);
 
-  const { resolve } = await import('../src/i18n/ui.mjs');
   const rootHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
   const pageHtml = await readFile(path.join(outDir, 'en', 'raycast-alternative', 'index.html'), 'utf8');
 
@@ -436,7 +436,7 @@ test('the root index and the hubs agree on whether the site monetizes (R8)', { t
 
   // Every surface must say so, including the root index.
   assert.ok(
-    rootHtml.includes('Some outbound links are affiliate links'),
+    rootHtml.includes(resolve('en').siteAffiliateNotice),
     'the root index denies an affiliate link the site demonstrably carries',
   );
   for (const locale of ['en', 'es', 'de']) {
@@ -520,7 +520,7 @@ test('approved enrollment turns the CTA into a live sponsored link (R8/U4 step 1
   assert.match(hubHtml, /data-affiliate-disclosure/, 'the /es/ hub lost its disclosure');
   const rootHtml = await readFile(path.join(outDir, 'index.html'), 'utf8');
   assert.ok(
-    rootHtml.includes('Some outbound links are affiliate links'),
+    rootHtml.includes(resolve('en').siteAffiliateNotice),
     'the root index lost its affiliate claim',
   );
 
@@ -534,7 +534,6 @@ test('approved enrollment turns the CTA into a live sponsored link (R8/U4 step 1
   // The notice is localized, so it must not be matched as an English literal —
   // a hardcoded "Enrollment pending" here would have passed on the English page
   // and silently asserted nothing on this one.
-  const { resolve } = await import('../src/i18n/ui.mjs');
   assert.ok(
     pendingHtml.includes(resolve('es').enrollmentPending),
     'pending row lost its localized enrollment notice',

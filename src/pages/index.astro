@@ -16,7 +16,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Seo from '../components/Seo.astro';
 import { evaluateTable, rankQualified, siteCarriesAffiliateLink } from '../../scripts/validate-data.mjs';
-import { languageName } from '../i18n/ui.mjs';
+import { languageName, resolve as resolveUi } from '../i18n/ui.mjs';
 
 const entries = await getCollection('tools');
 const qualified = rankQualified(evaluateTable(entries.map((entry) => entry.data)));
@@ -46,6 +46,9 @@ const locales = [...byLocale.entries()].sort(([a], [b]) => a.localeCompare(b));
 // qualified set, because an enrolled page is a real page whether or not it
 // earned indexing, and the shared predicate is what stops the two from drifting
 // again.
+// `/` is the x-default language picker and declares lang="en".
+const EN_UI = resolveUi('en');
+
 const siteHasLiveAffiliate = siteCarriesAffiliateLink(qualified);
 
 const totalPages = indexable.length;
@@ -152,11 +155,6 @@ const siteTitle = 'astrfill — tool alternatives, compared by verified search d
       carries one. Until an enrollment is approved the site has no affiliate link
       at all, and claiming otherwise is a false statement about the site.
     */}
-    {siteHasLiveAffiliate && (
-      <p class="mt-10 text-sm text-slate-500">
-        Some outbound links are affiliate links. They are marked
-        <code class="text-xs">rel="sponsored nofollow"</code> and never change what we recommend.
-      </p>
-    )}
+    {siteHasLiveAffiliate && <p class="mt-10 text-sm text-slate-500">{EN_UI.siteAffiliateNotice}</p>}
   </main>
 </BaseLayout>

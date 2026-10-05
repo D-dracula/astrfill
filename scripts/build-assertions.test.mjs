@@ -1205,7 +1205,12 @@ test('every page states its own recorded demand source (R1/KTD7)', async () => {
      * HTML so it holds even if the row-level check is ever weakened.
      */
     const servedLocales = new Set(qualifiedRows.map((r) => r.locale));
-    for (const claimed of demandSourceLocales(row.demand_source, servedLocales)) {
+    const named = demandSourceLocales(row.demand_source, servedLocales);
+    assert.ok(
+      named.size > 0,
+      `${sitePath} prints "${row.demand_source}" beside a monthly search volume without naming whose demand it is`,
+    );
+    for (const claimed of named) {
       assert.equal(
         claimed,
         String(row.locale).toLowerCase(),

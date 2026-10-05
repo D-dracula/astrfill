@@ -140,11 +140,16 @@ test('language qualification is per locale across rows (R2)', () => {
 /** A refused enrollment on a distinct `[tool x need]` pair, so the fixtures
  * produce real routes — two rows sharing a slug collapse into one page, which
  * the route-identity gate (correctly) refuses. */
-const rejectedRow = (id, tool) => ({
+// `locale` is threaded through so `demand_source` can name the row's own
+// market: KTD7 measures per locale, and the gate now refuses a source that names
+// another one — or none. These fixtures were themselves the defect.
+const rejectedRow = (id, tool, locale) => ({
   id,
   tool,
+  locale,
   tool_slug: tool,
   slug: `${tool}-alternative`,
+  demand_source: `Google Keyword Planner, free tier, ${locale}`,
   affiliate_enrollment: 'rejected',
   affiliate_url: placeholderAffiliateUrl(id),
 });
@@ -160,8 +165,8 @@ test('a locale whose every enrollment was rejected is deferred under R2 (AE2)', 
     // The fixture row is `approved` with a live URL, so a rejection has to
     // replace both halves of the pair — enrollment status and URL are one
     // decision, which is exactly what the second test asserts.
-    rowWith({ locale: 'de', ...rejectedRow('de-a', 'alpha') }),
-    rowWith({ locale: 'de', ...rejectedRow('de-b', 'beta') }),
+    rowWith({ ...rejectedRow('de-a', 'alpha', 'de') }),
+    rowWith({ ...rejectedRow('de-b', 'beta', 'de') }),
   ];
   assert.deepEqual([...localesWithProgram(allRejected)], [], 'a fully rejected locale must not qualify');
   const evaluated = evaluateTable(allRejected);
@@ -173,13 +178,14 @@ test('a locale whose every enrollment was rejected is deferred under R2 (AE2)', 
   // One surviving row is enough: R2 is per language, and a refusal on one
   // application is not a verdict on the next.
   const partial = [
-    rowWith({ locale: 'de', ...rejectedRow('de-a', 'alpha') }),
+    rowWith({ ...rejectedRow('de-a', 'alpha', 'de') }),
     rowWith({
       id: 'de-b',
       locale: 'de',
       tool: 'Beta',
       tool_slug: 'beta',
       slug: 'beta-alternative',
+      demand_source: 'Google Keyword Planner, free tier, de',
       affiliate_enrollment: 'pending',
     }),
   ];
@@ -464,9 +470,20 @@ test('siteCarriesAffiliateLink asks about pages, not about indexing (R8/KTD8)', 
   assert.equal(siteCarriesAffiliateLink(excluded), false);
 
   // A row enrolled in a locale the gate defers produces no page, so it cannot
-  // put a link in front of a reader.
-  const deferred = evaluateTable([rowWith({ id: 'nl', locale: 'nl', slug: 'tool-alternative', affiliate_program: null, affiliate_candidates: { shortlist: [], rejected_for_launch: [] } })]);
-  assert.equal(siteCarriesAffiliateLink(deferred), false);
+    // put a link in front of a reader. `nl` is not served, so the source names no
+    // served locale at all and the KTD7 check fires before the R2 one does —
+    // either way the row cannot qualify.
+    const deferred = evaluateTable([
+      rowWith({
+        id: 'nl',
+        locale: 'nl',
+        slug: 'tool-alternative',
+        demand_source: 'Google Keyword Planner, free tier, nl',
+        affiliate_program: null,
+        affiliate_candidates: { shortlist: [], rejected_for_launch: [] },
+      }),
+    ]);
+    assert.equal(siteCarriesAffiliateLink(deferred), false);
 });
 
 test('a demand_source that names another served locale is refused (R1/KTD7)', () => {
@@ -499,6 +516,26 @@ test('a demand_source that names another served locale is refused (R1/KTD7)', ()
   spanishClaimingEnglish[0].demand_source =
     'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03';
   assert.equal(evaluateTable(spanishClaimingEnglish).length, 2);
+});
+
+test('a demand_source that names no market at all is refused (R1/KTD7)', () => {
+  // The same defect with the citation removed: the page prints "N searches per
+  // month" beside a source that never says whose demand it is, so the reader
+  // cannot tell an English figure from a Spanish one. The committed table cannot
+  // express it — every row names its own locale — so it is provoked here.
+  const unattributed = [
+    rowWith({ id: 'es-a', locale: 'es', slug: 'tool-alternative', demand_source: 'Internal research, no keyword tool' }),
+  ];
+  assert.throws(
+    () => assertValidRows(unattributed),
+    /demand_source" names no served locale/,
+    'a demand figure with no market named must fail validation',
+  );
+
+  // Give the same row a source that names its own market and it validates: the
+  // check demands attribution, not one particular wording.
+  unattributed[0].demand_source = 'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03';
+  assert.equal(evaluateTable(unattributed).length, 1);
 });
 
 test('demandSourceLocales reads served-locale tokens and ignores ordinary words', () => {

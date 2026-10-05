@@ -27,7 +27,11 @@ const SCALING_ROW = {
   title: 'Best Linear alternatives for issue tracking',
   description: 'Linear alternatives compared on pricing, keyboard shortcuts, and guest access.',
   demand_monthly: 1300,
-  demand_source: 'Synthetic row added by scripts/scaling-spot-check.test.mjs (R7 gate)',
+  // Names `en` because the row is `en`: KTD7 measures demand per locale and the
+  // gate refuses a source that names another market or none at all, so the
+  // synthetic row must cite the market it is filed under.
+  demand_source:
+    'Synthetic row added by scripts/scaling-spot-check.test.mjs (R7 gate); en',
   affiliate_program: 'Pending enrollment — shortlist: ClickUp, Typeform, Hostinger',
   affiliate_program_source:
     'Synthetic row added by scripts/scaling-spot-check.test.mjs (R7 gate); affiliate terms not researched because the row never ships.',

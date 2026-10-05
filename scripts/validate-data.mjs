@@ -333,7 +333,8 @@ export function assertValidRows(rows) {
      * committed table cannot express the defect because every row's source
      * happens to name its own locale.
      */
-    for (const claimed of demandSourceLocales(row.demand_source, servedLocales)) {
+    const named = demandSourceLocales(row.demand_source, servedLocales);
+    for (const claimed of named) {
       if (claimed !== String(row.locale).toLowerCase()) {
         throw new Error(
           `${at}: field "demand_source" names locale "${claimed}" but the row is locale "${row.locale}" ` +
@@ -342,6 +343,19 @@ export function assertValidRows(rows) {
         );
       }
     }
+    // A demand_source that names no market at all leaves the number unattributed:
+    // the page prints it beside "N searches per month" and the reader cannot tell
+    // whose demand it is. This is the same defect as citing another locale, with
+    // no locale cited. The committed table cannot express it — every row names
+    // its own — so the check had to be probed with a source that names none.
+    if (named.size === 0) {
+      throw new Error(
+        `${at}: field "demand_source" names no served locale (got "${row.demand_source}") — ` +
+          `demand_monthly is measured per locale (KTD7), and ${row.locale}/${row.slug}/ prints it ` +
+          'as a monthly search volume, so the source must say whose demand it is',
+      );
+    }
+
     for (const field of SLUG_FIELDS) {
       if (!SLUG_PATTERN.test(row[field])) {
         throw new Error(`${at}: field "${field}" must match ${SLUG_PATTERN}`);

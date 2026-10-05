@@ -143,12 +143,16 @@ test('language qualification is per locale across rows (R2)', () => {
 // `locale` is threaded through so `demand_source` can name the row's own
 // market: KTD7 measures per locale, and the gate now refuses a source that names
 // another one — or none. These fixtures were themselves the defect.
-const rejectedRow = (id, tool, locale) => ({
+// `demand` is threaded for the same reason: two rows in one locale carrying one
+// figure is a copy-paste, and the shared `baseRow` default made every pair of
+// same-locale fixtures collide.
+const rejectedRow = (id, tool, locale, demand) => ({
   id,
   tool,
   locale,
   tool_slug: tool,
   slug: `${tool}-alternative`,
+  demand_monthly: demand,
   demand_source: `Google Keyword Planner, free tier, ${locale}`,
   affiliate_enrollment: 'rejected',
   affiliate_url: placeholderAffiliateUrl(id),
@@ -165,8 +169,8 @@ test('a locale whose every enrollment was rejected is deferred under R2 (AE2)', 
     // The fixture row is `approved` with a live URL, so a rejection has to
     // replace both halves of the pair — enrollment status and URL are one
     // decision, which is exactly what the second test asserts.
-    rowWith({ ...rejectedRow('de-a', 'alpha', 'de') }),
-    rowWith({ ...rejectedRow('de-b', 'beta', 'de') }),
+    rowWith({ ...rejectedRow('de-a', 'alpha', 'de', 400) }),
+    rowWith({ ...rejectedRow('de-b', 'beta', 'de', 250) }),
   ];
   assert.deepEqual([...localesWithProgram(allRejected)], [], 'a fully rejected locale must not qualify');
   const evaluated = evaluateTable(allRejected);
@@ -178,13 +182,14 @@ test('a locale whose every enrollment was rejected is deferred under R2 (AE2)', 
   // One surviving row is enough: R2 is per language, and a refusal on one
   // application is not a verdict on the next.
   const partial = [
-    rowWith({ ...rejectedRow('de-a', 'alpha', 'de') }),
+    rowWith({ ...rejectedRow('de-a', 'alpha', 'de', 400) }),
     rowWith({
       id: 'de-b',
       locale: 'de',
       tool: 'Beta',
       tool_slug: 'beta',
       slug: 'beta-alternative',
+      demand_monthly: 250,
       demand_source: 'Google Keyword Planner, free tier, de',
       affiliate_enrollment: 'pending',
     }),
@@ -536,6 +541,39 @@ test('a demand_source that names no market at all is refused (R1/KTD7)', () => {
   // check demands attribution, not one particular wording.
   unattributed[0].demand_source = 'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03';
   assert.equal(evaluateTable(unattributed).length, 1);
+});
+
+test('two rows in one locale claiming the same demand figure are refused (R1/KTD7)', () => {
+  // The state this closes is the number, where the two preceding gates check the
+  // source. KTD7 sources each figure from its own Keyword Planner query per
+  // `[tool × need]` template, so an exact repeat inside one locale means one of
+  // the two numbers was copied. Probe: moving `en/slack-alternative`'s 18,100
+  // onto `es/cursor-alternativa` left that row's `es` source string perfectly
+  // valid, so every attribution check passed while the Spanish page advertised
+  // an English query's volume as its own. The committed table cannot express it —
+  // every locale's figures happen to differ — so it is provoked here.
+  const copied = [
+    rowWith({ id: 'es-a', locale: 'es', tool_slug: 'alpha', slug: 'alpha-alternative', demand_monthly: 18_100, demand_source: 'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03' }),
+    rowWith({ id: 'es-b', locale: 'es', tool_slug: 'beta', slug: 'beta-alternative', demand_monthly: 18_100, demand_source: 'Google Keyword Planner, free tier, worldwide, es, fetched 2026-10-03' }),
+  ];
+  assert.throws(
+    () => assertValidRows(copied),
+    /demand_monthly 18100 duplicates .* within locale "es"/,
+    'one figure repeated inside a locale must fail validation',
+  );
+
+  // Give the second row its own measurement and the same pair validates: the
+  // check refuses a repeated number, not a locale's second row.
+  copied[1].demand_monthly = 900;
+  assert.equal(evaluateTable(copied).length, 2);
+
+  // The same figure in two different locales is not a copy-paste — the two
+  // templates are different queries in different markets, and coinciding demand
+  // is a fact about the world, not evidence of a pasted cell.
+  copied[1].locale = 'de';
+  copied[1].demand_source = 'Google Keyword Planner, free tier, worldwide, de, fetched 2026-10-03';
+  copied[1].demand_monthly = 18_100;
+  assert.equal(evaluateTable(copied).length, 2);
 });
 
 test('demandSourceLocales reads served-locale tokens and ignores ordinary words', () => {

@@ -229,6 +229,16 @@ export function assertValidRows(rows) {
 
   const seenIds = new Set();
   /*
+   * Demand figures already seen, keyed by locale. Two rows in one locale
+   * carrying the same number is a copy-paste, not a measurement: KTD7 sources each
+   * figure from a separate Keyword Planner query per `[tool × need]` template, and
+   * the probe confirms the shape — moving `en/slack-alternative`'s 18,100 onto
+   * `es/cursor-alternativa` kept a perfectly valid `es` source string, so every
+   * attribution check passed while the Spanish page advertised an English query's
+   * volume as its own. Attribution checks the source; this checks the number.
+   */
+  const seenDemand = new Map();
+  /*
    * The locales the site serves, resolved once from the table so the
    * demand-source check below needs no hardcoded vocabulary.
    */
@@ -377,6 +387,23 @@ export function assertValidRows(rows) {
       );
     }
     seenRoutes.set(route, at);
+
+    // Two rows in one locale with the same monthly volume is a copy-paste, not a
+    // measurement. The attribution checks above cannot see it: giving
+    // `es/cursor-alternativa` the English Slack figure of 18,100 left its `es`
+    // source string valid, so the page advertised another query's volume while
+    // every source check passed. KTD7 sources each figure from its own
+    // Keyword Planner query per `[tool × need]` template, so a repeat within a
+    // locale means one of the two numbers was copied.
+    const demandKey = `${String(row.locale).toLowerCase()}:${row.demand_monthly}`;
+    if (seenDemand.has(demandKey)) {
+      throw new Error(
+        `${at}: demand_monthly ${row.demand_monthly} duplicates ${seenDemand.get(demandKey)} ` +
+          `within locale "${row.locale}" — each [tool × need] template is measured by its own ` +
+          'Keyword Planner query (KTD7), so one of these figures was copied from the other',
+      );
+    }
+    seenDemand.set(demandKey, at);
 
     // The route is generated from the `[tool × need]` template (R4, KTD4), so
     // `slug` is `tool_slug` + `need_slug` by construction. A row whose `slug`
